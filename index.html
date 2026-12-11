@@ -786,7 +786,7 @@ const uiPrompt = (text, def) => dialog({title: 'Выдача', text, yes: 'Да�
 
 const KEY = 'cargo_crm_clients_v1', SKEY = 'cargo_crm_shipments_v1', RKEY = 'cargo_crm_rate_v1', TKEY = 'cargo_crm_tax_v1', BKEY = 'cargo_crm_batches_v1';
 const COL = 'clients', SCOL = 'shipments', BCOL = 'batches';
-const PREFIX = 'AST-', START = 1001, LATE_DAYS = 14, VIP_KG = 50;
+const PREFIX = 'AST', START = 1001, LATE_DAYS = 14, VIP_KG = 50;
 let clients = load(KEY, []), shipments = load(SKEY, []), batches = load(BKEY, []), rate = load(RKEY, 0), taxRate = load(TKEY, 3);
 let editId = null, sortKey = 'code', sortDir = 1, openId = null, openBatchId = null, tab = 'clients', assignKey = null;
 let db = null, busy = 0, synced = false;
@@ -942,13 +942,15 @@ async function confirm2(action, details){
   if (!(await dialog({title: action, text: details, yes: 'Продолжить'}))) return false;
   return dialog({title: 'Повторное подтверждение', text: action + ' — вы уверены?', yes: 'Да, подтверждаю'});
 }
-function findByCode(code, exceptId){ const c = norm(code); return clients.find(x => norm(x.code) === c && x.id !== exceptId); }
+// AST-1001 и AST1001 — один и тот же код
+const codeKey = s => norm(s).replace(/^([A-ZА-ЯЁ]+)-+(?=\d)/, '$1');
+function findByCode(code, exceptId){ const c = codeKey(code); return clients.find(x => codeKey(x.code) === c && x.id !== exceptId); }
 function esc(s){ return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 function fmtDate(t){ return t ? new Date(t).toLocaleDateString('ru-RU') : ''; }
 const clientOf = s => clients.find(c => c.id === s.clientId);
 const isOwnerC = c => !!(c && c.owner);
 // Собственник берёт товар по себестоимости партии; обычным клиентам сумма хранится в посылке
-const amt = s => { const c = clientOf(s); if (isOwnerC(c)){ const b = batches.find(x => x.id === s.batchId); if (b && b.cost > 0) return Math.round((s.weight || 0) * b.cost); } return s.amount || 0; };
+const amt = s => { const c = clientOf(s); if (isOwnerC(c) && !(s.status === 'issued' && s.fz)){ const b = batches.find(x => x.id === s.batchId); if (b && b.cost > 0) return Math.round((s.weight || 0) * b.cost); } return s.amount || 0; };
 const batchOf = s => batches.find(b => b.id === s.batchId);
 // Оплаты: s.pays = [{p: id оплаты, d: дата, a: сумма, m: cash|kaspi|transfer}]. Старые выданные посылки без поля считаются оплаченными.
 const PAY_M = {cash: 'Наличные', kaspi: 'Kaspi', transfer: 'Перевод'};
@@ -1070,7 +1072,7 @@ $('guestBody').addEventListener('click', e => {
 function nextCode(){
   let max = START - 1;
   for (const c of clients){
-    const m = norm(c.code).match(/^AST-(\d+)$/);
+    const m = codeKey(c.code).match(/^AST(\d+)$/);
     if (m) max = Math.max(max, +m[1]);
   }
   return PREFIX + (max + 1);
@@ -1489,16 +1491,21 @@ $('cShips').addEventListener('click', async e => {
       if (!(n >= 1 && n <= s.parcels)){ uiAlert('Введите число от 1 до ' + s.parcels); return; }
     }
     const part = n / s.parcels;
-    const wPart = r2(s.weight * part), aPart = Math.round(s.amount * part);
+    const base = amt(s), own = isOwnerC(c);
+    const wPart = r2(s.weight * part), aPart = Math.round(base * part);
     if (!await ok1('Выдать товар клиенту ' + c.code, 'Имя: ' + c.name + '\nПриход от ' + fmtDay(s.date) + '\nВыдать посылок: ' + n + ' из ' + s.parcels + '\nВес: ' + kg(wPart) + ' кг\nСумма: ' + money(aPart))) return;
     if (n === s.parcels){
-      await putShip({...s, status: 'issued', issuedDate: today(), pays: Array.isArray(s.pays) ? s.pays : []});
+      // У собственника сумма фиксируется в момент выдачи: смена себестоимости партии потом не меняет прошлую выручку
+      await putShip({...s, status: 'issued', issuedDate: today(), pays: Array.isArray(s.pays) ? s.pays : [], ...(own ? {amount: base, fz: true} : {})});
     } else {
       // Частичная выдача: остаток остаётся в ожидании, выданная часть — отдельной записью
       // Оплаты делятся так: сначала покрывается выдаваемая часть, остаток оплат остаётся за невыданной
       const [pIssued, pRest] = splitPays(Array.isArray(s.pays) ? s.pays : [], aPart);
-      if (await putShip({...s, parcels: s.parcels - n, weight: r2(s.weight - wPart), amount: s.amount - aPart, pays: pRest}))
-        await putShip({id: uid(), clientId: s.clientId, ...(s.batchId ? {batchId: s.batchId} : {}), date: s.date, weight: wPart, parcels: n, amount: aPart, status: 'issued', issuedDate: today(), splitFrom: s.id, created: Date.now(), pays: pIssued});
+      // Сначала создаём выданную часть, потом уменьшаем остаток; если второй шаг не удался, выданная часть откатывается
+      const nid = uid();
+      if (await putShip({id: nid, clientId: s.clientId, ...(s.batchId ? {batchId: s.batchId} : {}), date: s.date, weight: wPart, parcels: n, amount: aPart, status: 'issued', issuedDate: today(), splitFrom: s.id, created: Date.now(), pays: pIssued, ...(own ? {fz: true} : {})})){
+        if (!await putShip({...s, parcels: s.parcels - n, weight: r2(s.weight - wPart), amount: base - aPart, pays: pRest})) await removeShip(nid);
+      }
     }
     renderAll();
   }
@@ -1634,7 +1641,7 @@ function updQTotals(){
   const b = batches.find(x => x.id === openBatchId); if (!b) return;
   const rows = qFilled(), w = r2(sum(rows, r => +r.w || 0));
   const left = r2(batchInfo(b).rest - w);
-  const owners = new Set(rows.map(r => r.code.trim() ? 'c:' + norm(r.code) : 'g:' + r.g.trim().toLowerCase())).size;
+  const owners = new Set(rows.map(r => r.code.trim() ? 'c:' + codeKey(r.code) : 'g:' + r.g.trim().toLowerCase())).size;
   $('qTotals').textContent = 'Строк: ' + rows.length + ' · клиентов: ' + owners + ' · ' + kg(w) + ' кг · посылок: ' + sum(rows, r => Math.round(+r.p) || 0) + ' · сумма: ' + money(sum(rows, r => +r.a || 0)) + ' · останется нераспределённым: ' + kg(left) + ' кг';
   $('qTotals').style.color = left < -0.005 ? 'var(--danger)' : '';
 }
@@ -1726,6 +1733,8 @@ $('batchEdit').onsubmit = async e => {
 $('beDel').onclick = async () => {
   const b = batches.find(x => x.id === openBatchId); if (!b) return;
   const n = shipments.filter(s => s.batchId === b.id).length;
+  const nIss = shipments.filter(s => s.batchId === b.id && s.clientId && s.status === 'issued').length;
+  if (nIss){ uiAlert('Партию нельзя удалить: в ней ' + nIss + ' выданных посылок, их сумма пропадёт из выручки. Сначала удалите эти посылки в карточках клиентов, если это ошибка ввода.'); return; }
   if (!await confirm2('Удалить партию ' + b.number, 'Дата: ' + fmtDay(b.date) + '\nВес: ' + kg(b.totalWeight) + ' кг' + (n ? '\nВместе с партией удалятся её посылки: ' + n : '') + '\n\nДействие нельзя отменить.')) return;
   const id = b.id; closeBatch();
   await removeBatch(id);
@@ -2109,18 +2118,37 @@ $('bkFile').onchange = async e => {
   try { d = JSON.parse(await f.text()); } catch(x){ return uiAlert('Файл не читается: это не копия Cargo CRM.'); }
   const okArr = a => Array.isArray(a) && a.every(x => x && typeof x.id === 'string' && x.id);
   if (!d || d.app !== 'cargo-crm' || !okArr(d.clients) || !okArr(d.shipments) || !okArr(d.batches)) return uiAlert('Файл не подходит: нет данных Cargo CRM или они повреждены.');
-  if (!await confirm2('Загрузить копию от ' + String(d.saved || '').slice(0, 10), 'Клиентов: ' + d.clients.length + '\nПосылок: ' + d.shipments.length + '\nПартий: ' + d.batches.length + '\n\nЗаписи с теми же кодами и номерами будут перезаписаны, остальные останутся.')) return;
-  const merge = (cur, inc) => { const m = new Map(cur.map(x => [x.id, x])); inc.forEach(x => m.set(x.id, x)); return [...m.values()]; };
+  // Проверка полей: одна битая запись отменяет всю загрузку
+  const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v));
+  const num = v => typeof v === 'number' && isFinite(v);
+  let bad = '';
+  d.clients.some((x, i) => { if (typeof x.code !== 'string' || !x.code.trim() || typeof x.name !== 'string'){ bad = 'клиент №' + (i + 1) + ': нет кода или имени'; return true; } });
+  if (!bad) d.batches.some((x, i) => { if (!isDate(x.date) || !num(x.totalWeight) || x.totalWeight <= 0){ bad = 'партия №' + (i + 1) + ': неверная дата или вес'; return true; } });
+  if (!bad) d.shipments.some((x, i) => { if (!isDate(x.date) || !num(x.weight) || x.weight <= 0 || !num(x.parcels) || x.parcels < 1 || !num(x.amount) || x.amount < 0 || !['wait', 'issued'].includes(x.status) || (x.status === 'issued' && !isDate(x.issuedDate))){ bad = 'посылка №' + (i + 1) + ': неверная дата, вес, сумма или статус'; return true; } });
+  if (bad) return uiAlert('Копия не загружена, в файле ошибка: ' + bad + '.');
+  const same = (u, v) => { const k = o => JSON.stringify(o, Object.keys(o).sort()); return k(strip(u)) === k(strip(v)); };
+  const plan = (cur, inc) => { const m = new Map(cur.map(x => [x.id, x])); const add = [], diff = []; for (const x of inc){ const o = m.get(x.id); if (!o) add.push(x); else if (!same(o, x)) diff.push(x); } return {add, diff}; };
+  const pc = plan(clients, d.clients), ps = plan(shipments, d.shipments), pb = plan(batches, d.batches);
+  const nAdd = pc.add.length + ps.add.length + pb.add.length, nDiff = pc.diff.length + ps.diff.length + pb.diff.length;
+  if (!nAdd && !nDiff) return uiAlert('В копии нет ничего нового: все записи уже совпадают с текущими.');
+  if (!await confirm2('Загрузить копию от ' + String(d.saved || '').slice(0, 10), 'В копии: клиентов ' + d.clients.length + ', посылок ' + d.shipments.length + ', партий ' + d.batches.length + '\n\nНедостающих записей: ' + nAdd + ' (в том числе удалённых после этой копии, они вернутся)\nОтличающихся от текущих: ' + nDiff + '\n\nСначала будут добавлены только недостающие. Текущие данные не меняются.')) return;
+  let over = false;
+  if (nDiff) over = await dialog({title: 'Перезаписать отличающиеся записи?', text: 'Отличающихся записей: ' + nDiff + '. Если перезаписать, они вернутся к состоянию из копии, а все изменения после копии (оплаты, выдачи, тарифы) пропадут.', yes: 'Перезаписать', no: 'Оставить текущие'});
+  const take = p => over ? p.add.concat(p.diff) : p.add;
+  const tc = take(pc), ts = take(ps), tb = take(pb);
   if (db){
     const ok = await cloudWrite(async () => {
-      for (const x of d.clients) await db.collection(COL).doc(x.id).set(strip(x));
-      for (const x of d.shipments) await db.collection(SCOL).doc(x.id).set(strip(x));
-      for (const x of d.batches) await db.collection(BCOL).doc(x.id).set(strip(x));
+      for (const x of tc) await db.collection(COL).doc(x.id).set(strip(x));
+      for (const x of tb) await db.collection(BCOL).doc(x.id).set(strip(x));
+      for (const x of ts) await db.collection(SCOL).doc(x.id).set(strip(x));
     });
     if (!ok) return;
-  } else { clients = merge(clients, d.clients); shipments = merge(shipments, d.shipments); batches = merge(batches, d.batches); cache(); }
+  } else {
+    const merge = (cur, inc) => { const m = new Map(cur.map(x => [x.id, x])); inc.forEach(x => m.set(x.id, x)); return [...m.values()]; };
+    clients = merge(clients, tc); shipments = merge(shipments, ts); batches = merge(batches, tb); cache();
+  }
   renderAll();
-  $('bkInfo').textContent = 'Загружено: клиентов ' + d.clients.length + ', посылок ' + d.shipments.length + ', партий ' + d.batches.length;
+  $('bkInfo').textContent = 'Загружено: клиентов ' + tc.length + ', посылок ' + ts.length + ', партий ' + tb.length + (over ? ' (с перезаписью)' : '');
 };
 
 $('exportBtn').onclick = () => {
