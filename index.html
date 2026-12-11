@@ -384,6 +384,48 @@ button.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7F0}
 .guestbar .g-go{font-size:13px;font-weight:700;text-decoration:underline}
 #gOverlay .modal{max-width:900px}
 #gOverlay td.act{white-space:nowrap}#gOverlay td.act button{display:inline-block;margin:4px 0 4px 6px}
+
+/* ===== Телефон: карточки вместо таблиц, форма клиента после списка ===== */
+.onlymob{display:none}
+.sortrow{align-items:center;gap:10px;margin:10px 0 0}
+.sortrow label{margin:0;white-space:nowrap}
+.sortrow select{flex:1}
+.tablewrap.tall{max-height:calc(100vh - 150px);overflow:auto}
+.tablewrap.tall thead th{position:sticky;top:0;z-index:2}
+@media(max-width:820px){
+  #leftCol{order:2}
+  .onlymob{display:inline-flex}
+  .sortrow.onlymob{display:flex}
+  .toolbar{flex-wrap:wrap;gap:8px}
+  .toolbar input{flex:1 1 100%}
+  .toolbar button{flex:1 1 120px}
+}
+@media(max-width:700px){
+  .tablewrap.tall{max-height:none;overflow:visible}
+  .tablewrap table.cards{min-width:0}
+  .colhost,.tblbar{display:none}
+  table.cards,table.cards tbody{display:block;width:100%}
+  table.cards thead{display:none}
+  table.cards tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;padding:12px 14px;margin:0 0 10px;border:1px solid var(--border-2);border-radius:var(--radius-md);background:var(--surface)}
+  table.cards tbody tr:hover td{background:transparent}
+  table.cards td,table.cards td:first-child,table.cards td:last-child{display:flex;flex-direction:column;gap:1px;padding:0;border:0;min-width:0;text-align:left;font-weight:500}
+  table.cards td.num{text-align:left}
+  table.cards td::before{content:attr(data-label);font-size:11px;font-weight:700;color:var(--muted)}
+  table.cards td[data-label=""]::before,table.cards td:not([data-label])::before{content:none}
+  table.cards td.code{font-weight:700;font-size:16px}
+  table.cards td.empty,table.cards td.act{grid-column:1/-1}
+  table.cards td.act{flex-direction:row;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+  table.cards td.act button,table.cards td.act .actcol button{display:inline-block;margin:0}
+  table.cards td.act .actcol{flex-direction:row;flex-wrap:wrap;justify-content:flex-end}
+  table.cards td.pk{grid-column:1/-1;flex-direction:row}
+  table.cards td.pk:empty{display:none}
+  table.cards td.pk input{width:22px;height:22px}
+  #cShips tr{grid-template-columns:1.25fr .8fr .8fr;gap:6px 8px;padding:12px}
+  #cShips td{font-size:14px}
+  #cShips td .badge{white-space:normal;font-size:11px;padding:2px 8px}
+  #cShips td.pk{padding-bottom:2px}
+  table.cards tr.click td.pk{display:flex}
+}
 </style>
 </head>
 <body>
@@ -413,7 +455,7 @@ button.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7F0}
     <div class="guestbar" id="guestBar" style="grid-column:1/-1" hidden>
       <button type="button" id="guestOpen"><span class="badge late" id="guestCount">0</span><span class="g-txt" id="guestUrg"></span><span class="g-go">Открыть список</span></button>
     </div>
-    <div>
+    <div id="leftCol">
       <div class="card">
         <h2 id="formTitle">Новый клиент</h2>
         <div class="hint" id="assignNote" hidden></div>
@@ -448,11 +490,13 @@ button.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7F0}
     <div class="card">
       <div class="toolbar">
         <input id="search" placeholder="Поиск: код, имя, телефон, город">
+        <button id="newBtn" class="onlymob" type="button">Новый клиент</button>
         <button id="exportBtn">Экспорт в Excel</button>
       </div>
+      <div class="sortrow onlymob"><label for="sortSel">Сортировка</label><select id="sortSel"><option value="code:1">По коду</option><option value="name:1">По имени</option><option value="city:1">По городу</option><option value="due:-1">Сначала с большим долгом выдачи</option><option value="tariff:-1">По тарифу</option><option value="created:-1">Сначала новые</option></select></div>
       <div class="chips" id="chips" role="group" aria-label="Фильтр клиентов"></div>
-      <div class="tablewrap">
-        <table>
+      <div class="tablewrap tall">
+        <table class="cards">
           <thead><tr>
             <th data-k="code">Код</th><th data-k="name">Имя</th><th data-k="phone">Телефон</th><th data-k="city">Город</th><th data-k="tariff" class="num">Тариф, ₸/кг</th><th data-k="due" class="num">К выдаче</th><th data-k="created">Добавлен</th><th class="ns"></th>
           </tr></thead>
@@ -501,7 +545,7 @@ button.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7F0}
           <option value="nobody">Без кода</option>
         </select>
       </div>
-      <div class="tablewrap"><table>
+      <div class="tablewrap tall"><table class="cards">
         <thead><tr><th class="ns">Дата</th><th class="ns">Партия</th><th class="ns">Код</th><th class="ns">Имя</th><th class="num ns">Кг</th><th class="num ns">Посылок</th><th class="num ns">Сумма</th><th class="ns">Статус</th></tr></thead>
         <tbody id="pBody"></tbody>
       </table></div>
@@ -646,7 +690,7 @@ button.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7F0}
     </div>
     <div class="card">
       <h2>Приходы</h2>
-      <div class="tablewrap"><table>
+      <div class="tablewrap"><table class="cards">
         <thead><tr><th class="ns" style="width:30px"></th><th class="ns">Дата</th><th class="ns">Партия</th><th class="num ns">Кг</th><th class="num ns">Посылок</th><th class="num ns">Сумма</th><th class="ns">Статус</th><th class="ns"></th></tr></thead>
         <tbody id="cShips"></tbody>
       </table></div>
@@ -1183,7 +1227,7 @@ function startEdit(id){
   checkCodeField(); checkPhoneField();
   render();
   $('name').focus();
-  window.scrollTo({top: 0, behavior: 'smooth'});
+  toForm();
 }
 
 async function del(id){
@@ -1214,6 +1258,8 @@ $('checkInput').addEventListener('input', () => {
 });
 
 function codeNum(c){ const m = norm(c).match(/(\d+)$/); return m ? +m[1] : Infinity; }
+$('newBtn').onclick = () => { toForm(); setTimeout(() => $('code').focus({preventScroll: true}), 350); };
+$('sortSel').onchange = () => { const [k, d] = $('sortSel').value.split(':'); sortKey = k; sortDir = +d; render(); };
 document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
   const k = th.dataset.k; sortDir = sortKey === k ? -sortDir : 1; sortKey = k; render();
 });
@@ -1254,6 +1300,15 @@ function visible(){
   return list;
 }
 
+function labelCells(tb){
+  const t = tb.closest('table'); if (!t || !t.tHead) return;
+  const th = [...t.tHead.rows[0].cells].map(x => x.textContent.trim());
+  for (const tr of tb.rows) if (tr.cells.length === th.length) for (let i = 0; i < th.length; i++) tr.cells[i].dataset.label = th[i];
+}
+function toForm(){
+  if (window.matchMedia('(max-width:820px)').matches) $('leftCol').scrollIntoView({behavior: 'smooth', block: 'start'});
+  else window.scrollTo({top: 0, behavior: 'smooth'});
+}
 function render(){
   renderChips();
   const list = visible(); const vipSet = vipIds();
@@ -1276,6 +1331,7 @@ function render(){
         <button class="sm danger" data-del="${esc(c.id)}">Удалить</button>
       </td>
     </tr>`; }).join('') : `<tr><td colspan="8" class="empty">${clients.length ? 'Ничего не найдено' : 'Клиентов пока нет'}</td></tr>`;
+  labelCells($('tbody'));
   $('count').textContent = 'Показано: ' + list.length + ' из ' + clients.length + ' · нажмите на клиента, чтобы открыть карточку и приходы';
 }
 $('search').addEventListener('input', debounce(render));
@@ -1347,6 +1403,7 @@ function renderCard(){
     const chk = due > 0 ? `<input type="checkbox" data-pick="${esc(x.id)}" ${paySel.has(x.id) ? 'checked' : ''} aria-label="Выбрать для оплаты">` : '';
     return `<tr><td class="pk">${chk}</td><td>${fmtDay(x.date)}</td><td>${b ? esc(b.number) : '—'}</td><td class="num">${kg(x.weight)}</td><td class="num">${x.parcels}</td><td class="num">${money(a)}${pst}</td><td>${st}</td><td class="act">${act}</td></tr>`;
   }).join('') : '<tr><td colspan="8" class="empty">Приходов пока нет</td></tr>';
+  labelCells($('cShips'));
   renderPayBar(list);
   renderPayHist(list);
 }
@@ -1788,6 +1845,7 @@ function renderParcels(){
     const attr = s.clientId ? `data-open="${esc(s.clientId)}"` : (s.batchId ? `data-bopen="${esc(s.batchId)}"` : '');
     return `<tr class="${attr ? 'click' : ''}" ${attr}><td>${fmtDay(s.date)}</td><td>${b ? esc(b.number) : '—'}</td><td class="code">${esc(s.clientId)}</td><td>${esc(c ? c.name : (s.clientId ? '' : guestName(s)))}</td><td class="num">${kg(s.weight)}</td><td class="num">${s.parcels}</td><td class="num">${money(amt(s))}</td><td>${status}</td></tr>`;
   }).join('') + (list.length > shown.length ? `<tr><td colspan="8" class="empty"><button type="button" id="pMore">Показать ещё (осталось ${list.length - shown.length})</button></td></tr>` : '') : '<tr><td colspan="8" class="empty">Посылок не найдено</td></tr>';
+  labelCells($('pBody'));
   $('pTotals').textContent = 'Найдено: ' + list.length + ' из ' + shipments.length + ' · ' + kg(sum(list, s => s.weight)) + ' кг · ' + sum(list, s => s.parcels) + ' пос. · ' + money(sum(list, amt));
 }
 const rParcelsReset = () => { parcelsLimit = 200; renderParcels(); };
