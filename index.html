@@ -1,0 +1,2306 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cargo CRM — Астана</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root,:root[data-theme=light]{
+ color-scheme:light;
+ --bg:#F6F1E9;--surface:#FFFDF9;--surface-2:#FBF7F0;--surface-3:#F3EDE2;--line:#E8DFD1;--line-soft:#F3ECE0;
+ --ink:#2B2620;--ink-2:#4A4036;--muted:#6F655A;
+ --primary:#3F6F63;--primary-ink:#2F5A4F;--primary-soft:#DCE9E3;--primary-tint:#F2F6F3;
+ --clay:#C98A5E;--clay-soft:#F7E3D6;--clay-ink:#8A4B2D;--amber-soft:#F5EAD0;--amber-ink:#7A5410;
+ --done-soft:#EDE7DC;--done-ink:#5B5146;--field:#FFFFFF;
+ --radius-sm:12px;--radius-md:14px;--radius-lg:22px;--radius-xl:24px;--radius-pill:999px;
+ --shadow-1:0 1px 2px rgba(60,45,30,.06);
+ --shadow-2:0 1px 0 #fff inset,0 2px 4px rgba(60,45,30,.04),0 14px 30px -14px rgba(60,45,30,.14);
+ --shadow-3:0 1px 0 #fff inset,0 2px 4px rgba(60,45,30,.04),0 20px 40px -16px rgba(60,45,30,.22);
+ --shadow-btn:0 1px 0 rgba(255,255,255,.25) inset,0 10px 20px -8px rgba(63,111,99,.55);
+ --ease:cubic-bezier(.22,1,.36,1);--dur-fast:200ms;--dur:280ms;
+ --font:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+ /* привязка к переменным сайта */
+ --p-text:var(--ink);--p-muted:var(--muted);--p-line:var(--line);--p-field:var(--field);--p-btn:#FFFFFF;--p-accent:var(--primary-ink);--p-danger:var(--clay-ink);--p-ok:var(--primary-ink);--p-warn:var(--amber-ink);
+ --c-text:var(--ink);--c-muted:var(--muted);--c-line:var(--line);--c-field:var(--field);--c-btn:#FFFFFF;--c-accent:var(--primary-ink);--c-danger:var(--clay-ink);--c-ok:var(--primary-ink);--c-warn:var(--amber-ink);
+ --surface-line:#EFE7DA;--shadow:var(--shadow-2);--sb:var(--surface-2);
+ --modal-bg:var(--surface);--scrim:rgba(43,38,32,.45);
+ --primary-bg:var(--primary);--primary-ink-btn:#FFFFFF;--primary-line:transparent;--primary-glow:var(--shadow-btn);
+ --tab-bg:var(--primary-soft);--tab-ink:var(--primary-ink);
+ --opt-bg:#FFFFFF;--opt-ink:var(--ink);--stone:none;--grid:auto;
+ --st-wait:var(--clay-ink);--st-done:var(--done-ink);--st-late:var(--clay-ink);--st-info:var(--primary-ink);
+ --dot-ok:var(--primary);--dot-busy:var(--amber-ink);--dot-bad:var(--clay-ink);
+}
+:root[data-theme=dark]{
+ color-scheme:dark;
+ --bg:#1B1815;--surface:#24201C;--surface-2:#2B2621;--surface-3:#332D27;--line:#3A342D;--line-soft:#332D27;
+ --ink:#F1EBE2;--ink-2:#D9D0C4;--muted:#A89E91;
+ --primary:#3F7A66;--primary-ink:#A9D3C2;--primary-soft:#2B3F38;--primary-tint:#26332E;
+ --clay:#C98A5E;--clay-soft:#4A3327;--clay-ink:#EBB899;--amber-soft:#473A1E;--amber-ink:#E8C77E;
+ --done-soft:#332D27;--done-ink:#D9D0C4;--field:#2B2621;
+ --shadow-1:0 1px 2px rgba(0,0,0,.35);
+ --shadow-2:0 1px 0 rgba(255,255,255,.06) inset,0 2px 4px rgba(0,0,0,.25),0 14px 30px -14px rgba(0,0,0,.5);
+ --shadow-3:0 1px 0 rgba(255,255,255,.06) inset,0 2px 4px rgba(0,0,0,.25),0 20px 40px -16px rgba(0,0,0,.6);
+ --shadow-btn:0 1px 0 rgba(255,255,255,.12) inset,0 10px 20px -8px rgba(0,0,0,.55);
+ --p-btn:var(--surface-2);--c-btn:var(--surface-2);--surface-line:var(--line);--opt-bg:var(--surface-2);
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg) fixed;color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;letter-spacing:.005em;
+ --text:var(--p-text);--muted:var(--p-muted);--line:var(--p-line);--field:var(--p-field);--btn:var(--p-btn);--accent:var(--p-accent);--danger:var(--p-danger);--ok:var(--p-ok);--warn:var(--p-warn)}
+body::before{content:"";position:fixed;inset:0;background-image:var(--stone);background-size:var(--grid);background-repeat:repeat;pointer-events:none;z-index:0}
+.card,.stat{--text:var(--c-text);--muted:var(--c-muted);--line:var(--c-line);--field:var(--c-field);--btn:var(--c-btn);--accent:var(--c-accent);--danger:var(--c-danger);--ok:var(--c-ok);--warn:var(--c-warn);
+ position:relative;color:var(--text);background:var(--surface);border:1px solid var(--surface-line);box-shadow:var(--shadow)}
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:26px;font-weight:700;margin:4px 0 16px;letter-spacing:.01em;color:var(--p-text)}
+h1 span{color:var(--p-accent);text-shadow:0 0 18px var(--glow)}
+.grid{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{border-radius:8px;padding:20px}
+.card h2{font-size:17px;font-weight:600;margin:0 0 12px;letter-spacing:.01em}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;min-height:46px;padding:11px 13px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--text);font:inherit}
+input::placeholder{color:var(--muted);opacity:.8}
+select option{background:var(--opt-bg);color:var(--opt-ink)}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 24%,transparent)}
+input[readonly]{opacity:.6}
+.row{display:flex;gap:8px;align-items:center}
+button{min-height:46px;padding:10px 18px;border:1px solid var(--line);border-radius:8px;background:var(--btn);color:var(--text);font:inherit;cursor:pointer}
+button.primary{background:var(--primary-bg);border-color:var(--primary-line);color:var(--primary-ink-btn);font-weight:700;box-shadow:var(--primary-glow)}
+button.danger{color:var(--danger)}
+button.sm{min-height:36px;padding:6px 12px;font-size:14px;border-radius:7px}
+.msg{font-size:12px;margin-top:4px;min-height:16px}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--danger)}.msg.warn{color:var(--warn)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar input{flex:1;min-width:180px}
+.toolbar select{width:auto;min-width:150px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:12px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+th{font-size:13px;color:var(--muted);font-weight:600;cursor:pointer;user-select:none;white-space:nowrap;letter-spacing:.02em}
+th.ns{cursor:default}
+td.code{font-weight:600;font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+td.act{text-align:right}
+td.act button{display:block;margin:4px 0 4px auto}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.neg{color:var(--danger)}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media(max-width:900px){.tablewrap table{min-width:720px}}
+.grid>*,.card,.modal{min-width:0}
+.count{color:var(--muted);font-size:12px;margin-top:8px}
+.empty{color:var(--muted);text-align:center;padding:24px}
+.top{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:12px}
+.top h1{margin:0}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:6px 13px;background:var(--btn)}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.sync.ok i{background:var(--dot-ok);box-shadow:0 0 8px var(--dot-ok)}.sync.busy i{background:var(--dot-busy)}.sync.bad i{background:var(--dot-bad)}
+button:disabled{opacity:.5;cursor:default}
+tr.hl td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;align-items:center}
+.tabs button{display:inline-flex;align-items:center;gap:9px;padding:8px 16px 8px 12px}
+.tc{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:50%;font-size:12px;font-weight:700;color:#fff;background:radial-gradient(circle at 35% 30%,#ff9a8f,#e5392d);box-shadow:0 0 10px rgba(255,90,70,.5)}
+.tc.blue{background:radial-gradient(circle at 35% 30%,#8cc4ff,#2f7fe0);box-shadow:0 0 10px rgba(70,140,255,.5)}
+.tabs button.on{background:var(--tab-bg);color:var(--tab-ink);border-color:transparent;font-weight:700}
+.tabs .rate{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.tabs .rate input{width:120px;min-height:40px;padding:6px 10px}
+tr.click{cursor:pointer}
+tr.click:hover td{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.badge{--bc:var(--st-info);display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:6px;color:var(--bc);border:1px solid var(--bc);background:color-mix(in srgb,var(--bc) 14%,transparent);box-shadow:0 0 10px color-mix(in srgb,var(--bc) 25%,transparent);white-space:nowrap}
+.badge.wait{--bc:var(--st-wait)}.badge.done{--bc:var(--st-done)}.badge.late{--bc:var(--st-late)}.badge.info{--bc:var(--st-info)}
+.rb{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border-radius:50%;margin-left:8px;vertical-align:middle;font-size:12px;font-weight:800;letter-spacing:-.02em;color:#fff;background:radial-gradient(circle at 35% 28%,#ff9a8f,#d92d20);box-shadow:0 0 12px rgba(255,90,70,.55),inset 0 1px 0 rgba(255,255,255,.35)}
+.code .rb{margin:4px 4px 0 6px}
+.urg{font-size:14px;font-weight:700;color:var(--st-late);margin-left:6px}
+.sug{display:flex;flex-direction:column;gap:4px;margin-top:6px;max-width:260px}
+.sug button{text-align:left;font-size:13px;min-height:34px;padding:5px 10px;border-color:var(--accent)}
+.sug .warn{font-size:12px;font-weight:600;color:var(--st-late)}
+.rb.violet{background:radial-gradient(circle at 35% 28%,#c7a9ff,#6a45e0);box-shadow:0 0 12px rgba(130,90,255,.55),inset 0 1px 0 rgba(255,255,255,.35)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:18px}
+.stat{border-radius:8px;padding:16px}
+.stat b{display:block;font-size:25px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.stat span{font-size:13px;color:var(--muted)}
+.stat small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.stat.bad b{color:var(--danger)}
+.section{margin-bottom:16px}
+.hint{color:var(--muted);font-size:13px;margin:-6px 0 10px}
+.overlay{position:fixed;inset:0;background:var(--scrim);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow-y:auto;z-index:10}
+.overlay[hidden]{display:none}
+.modal{position:relative;background:var(--modal-bg);color:var(--text);border-radius:10px;width:100%;max-width:900px;padding:20px;border:1px solid var(--surface-line);box-shadow:var(--shadow)}
+.modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.modal-head h2{margin:0;font-size:20px}
+.modal-head .sub{color:var(--muted);font-size:14px}
+.ship-form{display:grid;grid-template-columns:repeat(5,1fr) auto;gap:8px;align-items:end}
+.ship-form.f4{grid-template-columns:repeat(4,1fr) auto}
+.ship-form.f3{grid-template-columns:2fr 1fr auto}
+.ship-form label{margin:0 0 4px}
+@media(max-width:700px){.ship-form,.ship-form.f4,.ship-form.f3{grid-template-columns:1fr 1fr}}
+.inl{min-height:38px;padding:6px 10px;font-size:14px;width:150px}
+.dlg{z-index:20;align-items:center}
+.dlg .modal{max-width:420px}
+.dlg p{white-space:pre-line;margin:0 0 12px}
+.dlg .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.paybar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border-2,var(--surface-line))}
+.paybtns{display:flex;gap:8px;flex-wrap:wrap}
+.payform{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;margin-top:12px}
+@media(max-width:560px){.payform{grid-template-columns:1fr}}
+td.pk{width:30px;padding-right:0}
+td.pk input{accent-color:var(--primary);width:18px;height:18px;min-height:0;padding:0;cursor:pointer}
+.sub{margin-top:4px}
+.actcol{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.actcol button{margin:0}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.overlay:not([hidden]){animation:fadeIn .2s ease}
+.overlay:not([hidden]) .modal{animation:pop .26s cubic-bezier(.2,.8,.2,1)}
+#pageClients:not([hidden]),#pageBatches:not([hidden]),#pageParcels:not([hidden]),#pageLists:not([hidden]),#pageFinance:not([hidden]),#pageStats:not([hidden]){animation:fadeUp .26s ease}
+button,input,select,.badge,td{transition:background-color .18s,border-color .18s,color .18s,box-shadow .18s,transform .12s,opacity .18s,filter .18s}
+button:hover:not(:disabled){border-color:var(--accent)}
+
+button.primary:hover:not(:disabled){filter:brightness(1.08)}
+button:active:not(:disabled){transform:scale(.97)}
+.stat{transition:transform .18s,box-shadow .18s}
+.stat:hover{transform:translateY(-1px)}
+.msg{transition:opacity .2s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+body{font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;transition:background .35s,color .35s}
+.app{min-height:100vh;display:grid;grid-template-columns:240px minmax(0,1fr);position:relative;z-index:1}
+.sidebar{background:var(--sb);border-right:1px solid var(--p-line);padding:28px 18px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:auto}
+.brand b{display:block;font-size:21px;letter-spacing:-.8px;line-height:1;margin-bottom:34px;color:var(--p-text)}
+.brand b span{font-weight:400;color:var(--p-accent)}
+.tabs{display:flex;flex-direction:column;gap:3px;margin:0}
+.tabs button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:46px;padding:10px 14px;border:0;background:transparent;color:var(--p-muted);font-weight:500;text-align:left;border-radius:10px}
+.tabs button:hover{background:var(--tab-bg);color:var(--tab-ink)}
+.tabs button.on{background:var(--tab-bg);color:var(--tab-ink);font-weight:700;box-shadow:none}
+.tc{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:12px;font-size:12px;font-weight:700;color:#fff;background:var(--st-late);box-shadow:none}
+.tc.blue{background:var(--st-info);box-shadow:none}
+.side-bottom{margin-top:auto;padding-top:24px;display:flex;flex-direction:column;gap:12px}
+.rate{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--p-muted)}
+.rate .row{display:flex;gap:8px}.rate input{min-width:0}
+.main{min-width:0;padding:28px 38px 48px}
+.main-in{max-width:1280px;margin:0 auto}
+.main-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}
+.main-head h1{margin:0;font-size:32px;letter-spacing:-1.2px;font-weight:650;color:var(--p-text)}
+.card,.stat,.modal{box-shadow:var(--shadow)}
+.card{border-radius:18px;padding:24px}
+.stat{border-radius:14px}
+.modal{border-radius:20px}
+button{border-radius:9px}
+input,select{border-radius:8px;background:var(--p-field)}
+th{letter-spacing:.7px;text-transform:uppercase;font-size:11px;color:var(--p-muted)}
+td:first-child{font-weight:600}
+.badge{box-shadow:none;border-radius:20px;padding:3px 10px;font-weight:600}
+.rb{background:var(--st-late);box-shadow:none;min-width:30px;height:24px;border-radius:12px;font-size:11px}
+.rb.violet{background:var(--st-info);box-shadow:none}
+.code .rb{margin:4px 4px 0 6px}
+h1 span{color:inherit;text-shadow:none}
+.urg{color:var(--st-late)}
+.colbtn{position:relative;display:inline-block}
+.colmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:200px;background:var(--surface);border:1px solid var(--surface-line);border-radius:12px;box-shadow:var(--shadow);padding:10px 12px;display:none;text-align:left}
+.colmenu.open{display:block}
+.colmenu label{display:flex;align-items:center;gap:10px;margin:0;padding:7px 2px;font-size:14px;color:var(--p-text);cursor:pointer}
+.colmenu input{width:18px;min-height:18px;height:18px;padding:0}
+.tblbar{display:flex;justify-content:flex-end;margin-bottom:8px}
+.sug button{border-color:var(--p-accent);background:var(--tab-bg);color:var(--tab-ink)}
+#assignSug{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+#assignSug button{text-align:left;font-size:14px;border-color:var(--p-accent);background:var(--tab-bg);color:var(--tab-ink)}
+@media(max-width:850px){.app{grid-template-columns:minmax(0,1fr)}.sidebar{position:static;height:auto;padding:16px 14px;border-right:0;border-bottom:1px solid var(--p-line)}.brand b{margin-bottom:12px}.tabs{flex-direction:row;overflow-x:auto;gap:4px}.tabs button{width:auto;flex:none;gap:10px}.side-bottom{padding-top:12px}.main{padding:18px 14px 36px}.main-head h1{font-size:26px}}
+body{font-family:var(--font);font-variant-numeric:tabular-nums;background:var(--bg)}
+
+/* ===== Компонент 2: Карточка (DESIGN.md) + исправления QA ===== */
+:root{--on-st:#FFFFFF;--r-btn:14px;--r-sm:12px}
+:root[data-theme=dark]{--on-st:#1B1815}
+.card,.stat,.modal,.sidebar,.colmenu,input,select,button,.badge,.sync,.tc,.rb,.tabs button{transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),transform var(--dur) var(--ease)}
+.card{background:var(--surface);border:1px solid var(--surface-line);border-radius:var(--radius-xl);box-shadow:var(--shadow-2);padding:24px}
+.card:hover{transform:translateY(-2px);box-shadow:var(--shadow-3)}
+.modal .card{box-shadow:var(--shadow-1);border-radius:var(--radius-lg)}
+.modal .card:hover{transform:none;box-shadow:var(--shadow-1)}
+.stat{border-radius:var(--radius-lg);box-shadow:var(--shadow-1);transition:background-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),transform var(--dur) var(--ease)}
+.stat:hover{transform:translateY(-2px);box-shadow:var(--shadow-2)}
+.modal{border-radius:var(--radius-xl);box-shadow:var(--shadow-3);border:1px solid var(--surface-line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.card:hover,.stat:hover{transform:none}}
+/* радиусы и размеры */
+button,input,select{border-radius:var(--r-btn)}
+button.sm{border-radius:var(--r-sm);min-height:40px}
+.tabs button{border-radius:var(--r-sm)}
+.inl{min-height:40px}
+.colmenu{border-radius:var(--radius-md);box-shadow:var(--shadow-3)}
+.sync,.badge{border-radius:var(--radius-pill)}
+.stats .stat{border-radius:var(--radius-lg)}
+/* типографика */
+h1,.main-head h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.card h2{font-size:17px;font-weight:800}
+.modal-head h2{font-size:22px;font-weight:800}
+#dlgTitle{font-size:18px}
+th{font-size:12px;font-weight:700}
+.rb,.tc{font-size:12px;color:var(--on-st)}
+td.empty{font-weight:400;white-space:normal;text-align:left;color:var(--muted)}
+input,button,select{font-variant-numeric:tabular-nums}
+/* фокус: один вид */
+button:focus-visible,[role=button]:focus-visible,tr.click:focus-visible,th[data-k]:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+input::placeholder{color:var(--muted);opacity:1}
+input[readonly]{opacity:.85}button:disabled{opacity:.55}
+/* кнопки: иерархия */
+button.danger{color:var(--clay-ink);border-color:color-mix(in srgb,var(--clay) 45%,var(--line));background:transparent}
+button.danger:hover:not(:disabled){background:var(--clay-soft);border-color:var(--clay)}
+button.primary:hover:not(:disabled){transform:translateY(-1px)}
+button:active:not(:disabled){transform:scale(.98)}
+.rate .row button,.seg button{min-height:44px}
+.rate input{min-height:44px}
+/* переключатель темы */
+.seg{display:flex;gap:2px;padding:3px;background:var(--surface-3);border-radius:var(--r-btn)}
+.seg button{flex:1;border:0;background:transparent;border-radius:var(--r-sm);padding:6px 4px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-1)}
+/* формы: ритм */
+.msg{min-height:0;margin-top:4px}.msg:empty{display:none}
+label{margin:14px 0 6px;font-weight:600}
+.row label,form .row{margin-top:0}
+.f4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.f4>div{min-width:0}
+.modal input,.modal select{max-width:100%;min-width:0}
+.overlay{-webkit-backdrop-filter:none;backdrop-filter:none;overflow-x:hidden}
+.modal-head{position:sticky;top:-20px;z-index:5;background:var(--modal-bg);padding:4px 0 10px;margin-top:-4px}
+/* таблицы: тень-индикатор прокрутки, строки */
+.tablewrap{background:linear-gradient(90deg,var(--surface) 30%,transparent),linear-gradient(90deg,transparent,var(--surface) 70%) 100% 0,radial-gradient(farthest-side at 0 50%,rgba(60,45,30,.18),transparent),radial-gradient(farthest-side at 100% 50%,rgba(60,45,30,.18),transparent) 100% 0;background-repeat:no-repeat;background-size:40px 100%,40px 100%,14px 100%,14px 100%;background-attachment:local,local,scroll,scroll}
+tr:hover td{background:var(--surface-3)}
+tr.click:hover td{background:var(--surface-3)}
+.sync.ok i{box-shadow:none}
+td.num,.badge,.inl{font-variant-numeric:tabular-nums}
+.colhost{display:inline-block}
+.toolbar{align-items:center}
+@media(max-width:850px){
+ .tabs{flex-wrap:nowrap;overflow-x:auto}
+ .side-bottom{flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:10px}
+ .side-bottom .rate{flex:1 1 220px}.seg{flex:1 1 200px}
+ .sidebar{padding:12px 14px}.brand b{margin-bottom:8px}
+ td.empty{min-width:240px}
+}
+
+/* ===== Компонент 3: Кнопка (DESIGN.md) ===== */
+:root{--border-2:#E1D6C4}
+:root[data-theme=dark]{--border-2:var(--line)}
+button{min-height:44px;padding:10px 20px;border:1px solid var(--border-2);border-radius:var(--radius-md);background:var(--p-btn);color:var(--ink);font-weight:600;transition:transform var(--dur-fast) var(--ease),box-shadow var(--dur-fast) ease,background-color var(--dur-fast) ease,border-color var(--dur-fast) ease,color var(--dur-fast) ease}
+button.sm{min-height:40px;padding:6px 14px;border-radius:var(--radius-sm);font-size:14px}
+button:hover:not(:disabled):not(.tabs button):not(.seg button){transform:translateY(-1px);border-color:var(--primary)}
+button.primary{background:var(--primary);border-color:transparent;color:#FFFFFF;font-weight:700;box-shadow:var(--shadow-btn)}
+button.primary:hover:not(:disabled){background:var(--primary);border-color:transparent;transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 14px 24px -8px rgba(63,111,99,.6)}
+button:active:not(:disabled){transform:scale(.98)}
+button.danger:hover:not(:disabled){transform:translateY(-1px)}
+.tabs button,.seg button{padding:10px 14px;font-weight:500}
+.tabs button.on,.seg button.on{font-weight:700}
+.seg button{padding:6px 4px;min-height:44px}
+
+/* ===== Компонент 4: Статус-чип (DESIGN.md) ===== */
+:root{--amber-soft:#F5EAD0;--amber-ink:#7A5410;--chip-done-bg:#EDE7DC;--chip-done-ink:#5B5146}
+:root[data-theme=dark]{--amber-soft:#473A1E;--amber-ink:#E8C77E;--chip-done-bg:var(--surface-3);--chip-done-ink:var(--ink-2)}
+.badge{display:inline-flex;align-items:center;min-height:24px;padding:2px 10px;border:0;border-radius:var(--radius-pill);font-size:12px;font-weight:700;line-height:1.3;box-shadow:none;background:var(--primary-soft);color:var(--primary-ink)}
+.badge.info{background:var(--primary-soft);color:var(--primary-ink)}
+.badge.wait,.badge.late{background:var(--clay-soft);color:var(--clay-ink)}
+.badge.late{box-shadow:inset 0 0 0 1px var(--clay)}
+.badge.amber{background:var(--amber-soft);color:var(--amber-ink)}
+.badge.done{background:var(--chip-done-bg);color:var(--chip-done-ink)}
+
+/* ===== Компонент 5: Поле ввода (DESIGN.md) ===== */
+input:not([type=checkbox]):not([type=radio]),select,textarea{min-height:44px;padding:10px 14px;border:1px solid var(--border-2);border-radius:var(--radius-md);background:var(--field);color:var(--ink);font-weight:500}
+textarea{width:100%;font:inherit}
+label{font-size:13px;font-weight:700;color:var(--ink-2);margin:14px 0 6px}
+.colmenu label{font-weight:500;font-size:14px;margin:0}
+input:not([type=checkbox]):not([type=radio]):hover:not(:focus):not([readonly]),select:hover:not(:focus){border-color:var(--primary)}
+input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+input[readonly]{background:var(--surface-3);opacity:1;color:var(--ink-2)}
+input:disabled,select:disabled{background:var(--surface-3);color:var(--muted)}
+
+/* ===== Компонент 6: Таблица (DESIGN.md) ===== */
+th,td{padding:14px 5px}
+th{background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:700;text-transform:none;letter-spacing:.01em;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{padding-left:14px}
+th:last-child,td:last-child{padding-right:12px}
+th:first-child{border-top-left-radius:var(--radius-sm)}
+th:last-child{border-top-right-radius:var(--radius-sm)}
+td{border-bottom:1px solid var(--line-soft);font-weight:500}
+td:first-child{font-weight:600}
+tbody tr:hover td{background:var(--surface-3)}
+tr.hl td,tr.sel td{background:var(--primary-tint)}
+tr.hl td:first-child,tr.sel td:first-child{box-shadow:inset 3px 0 0 #4F8A76}
+tr.click:focus-visible td{background:var(--surface-3)}
+
+/* ===== Компонент 7: Боковое меню (DESIGN.md) ===== */
+.app{grid-template-columns:232px minmax(0,1fr)}
+.sidebar{background:var(--surface-2);border-right:1px solid var(--line)}
+.tabs button{min-height:44px;border-radius:var(--radius-md);color:var(--muted)}
+.tabs button:hover{background:var(--surface-3);color:var(--ink)}
+.tabs button.on{background:var(--primary-soft);color:var(--primary-ink);font-weight:700}
+.side-bottom .sync{border:0;background:transparent;padding:6px 2px;font-size:12px;font-weight:600;color:var(--muted);align-items:flex-start;line-height:1.35}
+.side-bottom .sync i{flex:none;margin-top:5px}
+@media(max-width:850px){.app{grid-template-columns:minmax(0,1fr)}}
+
+/* ===== Компонент 8: KPI-карточка (DESIGN.md) ===== */
+.stat{position:relative;padding:18px 20px;background:var(--surface);border:1px solid var(--line-soft);border-radius:var(--radius-lg);box-shadow:var(--shadow-2)}
+.stat span{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+.stat b{margin-top:6px;font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--ink)}
+.stat small{margin-top:4px;font-size:12px;font-weight:600;color:var(--muted)}
+.stat:hover{transform:translateY(-2px);box-shadow:var(--shadow-3)}
+.stat.key{background:var(--primary-tint);border-color:var(--primary-soft)}
+.stat.key b{color:var(--primary-ink)}
+.stat.bad b{color:var(--clay-ink)}
+.stat .kico{position:absolute;right:16px;top:50%;transform:translateY(-50%)}
+
+/* ===== Компонент 9: 3D-иконки коробки и монеты (DESIGN.md) ===== */
+.stat.hasico{padding-right:84px}
+.stat .kico{pointer-events:none}
+
+.kpi-head{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.kpi-head select{width:auto;min-width:240px}
+.kpi-head label{font-size:13px;font-weight:700;color:var(--ink-2)}
+
+/* ===== Экран «Финансы» (DESIGN.md) ===== */
+.fin-head{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:0 0 14px}
+.fin-head .seg{width:220px}
+.fin-tax{display:flex;align-items:center;gap:10px}
+.fin-tax input{width:96px}
+.fin-period{font-size:13px;font-weight:600;color:var(--muted)}
+.fin-legend{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:4px 0 6px;font-size:12px;font-weight:600;color:var(--muted)}
+.fin-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.fin-legend .fin-unit{margin-left:auto}
+.fin-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:10px}
+.fin-facts div{padding:14px 16px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:var(--radius-md)}
+.fin-facts span{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+.fin-facts b{display:block;margin-top:4px;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.fbar:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+/* ===== Чип-фильтр (DESIGN.md) ===== */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+button.chip{min-height:36px;padding:6px 14px;border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--field);color:var(--ink);font-size:14px;font-weight:600;box-shadow:none}
+button.chip:hover:not(:disabled){transform:none;border-color:var(--primary)}
+button.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7F0}
+:root[data-theme=dark] button.chip.on{color:var(--bg)}
+
+/* ===== Окно «Ждут кода» и собственник ===== */
+.guestbar button{width:100%;display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 18px;border-radius:var(--radius-lg);background:var(--clay-soft);border:1px solid var(--clay);color:var(--clay-ink);font-size:15px;font-weight:700;text-align:left;box-shadow:var(--shadow-1)}
+.guestbar button:hover:not(:disabled){border-color:var(--clay-ink)}
+.guestbar .g-txt{flex:1}
+.guestbar .g-go{font-size:13px;font-weight:700;text-decoration:underline}
+#gOverlay .modal{max-width:900px}
+#gOverlay td.act{white-space:nowrap}#gOverlay td.act button{display:inline-block;margin:4px 0 4px 6px}
+</style>
+</head>
+<body>
+
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><b>liga<span>cargo</span></b></div>
+  <nav class="tabs">
+    <button id="tabClients" class="on"><span>Клиенты</span><b class="tc" id="tcClients" hidden></b></button>
+    <button id="tabBatches"><span>Партии</span></button>
+    <button id="tabParcels"><span>Посылки</span><b class="tc blue" id="tcParcels" hidden></b></button>
+    <button id="tabLists"><span>Списки и тарифы</span></button>
+    <button id="tabFinance"><span>Финансы</span></button>
+    <button id="tabStats"><span>Аналитика</span><b class="tc blue" id="tcStats" hidden></b></button>
+  </nav>
+  <div class="side-bottom">
+    <div class="rate">Базовый тариф, ₸/кг<div class="row"><input id="rate" type="number" min="0" step="1"><button class="sm" id="rateBtn">Сохранить</button></div></div>
+    <div class="seg" id="themeSeg" role="group" aria-label="Тема"><button type="button" data-th="light">Светлая</button><button type="button" data-th="dark">Тёмная</button><button type="button" data-th="system">Авто</button></div>
+    <span id="sync" class="sync"><i></i><span>Подключение…</span></span>
+  </div>
+</aside>
+<main class="main"><div class="main-in">
+  <div class="main-head"><h1 id="pageTitle">Клиенты</h1></div>
+
+  <!-- КЛИЕНТЫ -->
+  <div id="pageClients" class="grid">
+    <div class="guestbar" id="guestBar" style="grid-column:1/-1" hidden>
+      <button type="button" id="guestOpen"><span class="badge late" id="guestCount">0</span><span class="g-txt" id="guestUrg"></span><span class="g-go">Открыть список</span></button>
+    </div>
+    <div>
+      <div class="card">
+        <h2 id="formTitle">Новый клиент</h2>
+        <div class="hint" id="assignNote" hidden></div>
+        <div id="assignSug"></div>
+        <form id="form" autocomplete="off">
+          <label>Код *</label>
+          <div class="row">
+            <input id="code" required placeholder="AST-1001">
+            <button type="button" id="genBtn" title="Следующий свободный код">Авто</button>
+          </div>
+          <div id="codeMsg" class="msg"></div>
+          <label>Имя *</label>
+          <input id="name" required>
+          <label>Телефон</label>
+          <input id="phone" type="tel" placeholder="+7 7__ ___ __ __">
+          <div id="phoneMsg" class="msg"></div>
+          <label>Город *</label>
+          <input id="city" required value="Астана">
+          <div class="row" style="margin-top:14px">
+            <button class="primary" type="submit" id="saveBtn">Добавить</button>
+            <button type="button" id="cancelBtn" hidden>Отмена</button>
+            <button type="button" id="delBtn" class="danger" hidden>Удалить</button>
+          </div>
+        </form>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h2>Проверка кода</h2>
+        <input id="checkInput" placeholder="Введите код">
+        <div id="checkMsg" class="msg"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="toolbar">
+        <input id="search" placeholder="Поиск: код, имя, телефон, город">
+        <button id="exportBtn">Экспорт в Excel</button>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="Фильтр клиентов"></div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th data-k="code">Код</th><th data-k="name">Имя</th><th data-k="phone">Телефон</th><th data-k="city">Город</th><th data-k="tariff" class="num">Тариф, ₸/кг</th><th data-k="due" class="num">К выдаче</th><th data-k="created">Добавлен</th><th class="ns"></th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="count" id="count"></div>
+    </div>
+  </div>
+
+  <!-- ПАРТИИ -->
+  <div id="pageBatches" hidden>
+    <div class="kpi-head"><label for="kpiBatch" style="margin:0">Показатели</label><select id="kpiBatch"></select></div>
+    <div class="stats" id="bKpi"></div>
+    <div class="card section">
+      <h2>Новая партия (приход)</h2>
+      <form id="batchForm" class="ship-form f4" autocomplete="off">
+        <div><label>Дата прихода</label><input id="nbDate" type="date" required></div>
+        <div><label>Рейс / номер партии</label><input id="nbNumber" placeholder="например, 12"></div>
+        <div><label>Общий вес, кг</label><input id="nbWeight" type="number" min="0.01" step="0.01" required></div>
+        <div><label>Себестоимость, ₸/кг</label><input id="nbCost" type="number" min="0" step="1"></div>
+        <button class="primary" type="submit">Создать</button>
+      </form>
+      <div class="msg" id="nbMsg"></div>
+    </div>
+    <div class="card section">
+      <h2>Партии</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th class="ns">Дата</th><th class="ns">№</th><th class="num ns">Вес партии, кг</th><th class="num ns">Распределено, кг</th><th class="num ns">Не учтено, кг</th><th class="num ns">Клиентов</th><th class="num ns">Посылок</th><th class="num ns">Должно выйти</th><th class="num ns">Начислено</th><th class="num ns">Недобор</th><th class="num ns">Прибыль теор.</th><th class="num ns">Прибыль факт.</th></tr></thead>
+        <tbody id="bBody"></tbody>
+      </table></div>
+      <div class="count" id="bTotals"></div>
+    </div>
+  </div>
+
+  <!-- ПОСЫЛКИ -->
+  <div id="pageParcels" hidden>
+    <div class="card">
+      <div class="toolbar">
+        <input id="pfSearch" placeholder="Поиск: код, имя, телефон, номер партии">
+        <select id="pfBatch"></select>
+        <select id="pfStatus">
+          <option value="">Все статусы</option>
+          <option value="wait">Ждут выдачи</option>
+          <option value="issued">Выданы</option>
+          <option value="nobody">Без кода</option>
+        </select>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th class="ns">Дата</th><th class="ns">Партия</th><th class="ns">Код</th><th class="ns">Имя</th><th class="num ns">Кг</th><th class="num ns">Посылок</th><th class="num ns">Сумма</th><th class="ns">Статус</th></tr></thead>
+        <tbody id="pBody"></tbody>
+      </table></div>
+      <div class="count" id="pTotals"></div>
+    </div>
+  </div>
+
+  <!-- СПИСКИ -->
+  <div id="pageLists" hidden>
+    <div class="card section">
+      <h2>Резервная копия</h2>
+      <div class="row" style="flex-wrap:wrap;gap:10px;align-items:center">
+        <button id="bkSave">Сохранить копию</button>
+        <button id="bkLoad">Загрузить копию</button>
+        <input type="file" id="bkFile" accept=".json,application/json" hidden>
+        <span class="count" id="bkInfo" style="margin:0"></span>
+      </div>
+    </div>
+    <div class="card section">
+      <h2 id="vipTitle"></h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th class="ns">Код</th><th class="ns">Имя</th><th class="ns">Телефон</th><th class="num ns">Кг за месяц</th><th class="num ns">Тариф сейчас</th><th class="ns"></th></tr></thead>
+        <tbody id="vipBody"></tbody>
+      </table></div>
+    </div>
+    <div class="card section">
+      <h2>Индивидуальные тарифы</h2>
+      <form id="tarForm" class="ship-form f3" autocomplete="off">
+        <div><label>Код клиента</label><input id="tCode" list="codes" required></div>
+        <div><label>Тариф, ₸/кг</label><input id="tVal" type="number" min="1" step="1" required></div>
+        <button class="primary" type="submit">Сохранить</button>
+      </form>
+      <div class="msg" id="tMsg"></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th class="ns">Код</th><th class="ns">Имя</th><th class="ns">Телефон</th><th class="num ns">Индивид. тариф</th><th class="num ns">Базовый</th><th class="ns"></th></tr></thead>
+        <tbody id="tarBody"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- ФИНАНСЫ -->
+  <div id="pageFinance" hidden>
+    <div class="fin-head">
+      <div class="seg" id="finSeg" role="group" aria-label="Период"><button type="button" data-p="month" class="on">Месяц</button><button type="button" data-p="week">Неделя</button></div>
+      <div class="fin-tax"><label for="taxRate" style="margin:0">Налог, %</label><input id="taxRate" type="number" min="0" max="100" step="0.5" inputmode="decimal"></div>
+      <span class="fin-period" id="finPeriod"></span>
+    </div>
+    <div class="stats" id="finKpi"></div>
+    <div class="card section">
+      <h2>Выручка и расходы</h2>
+      <div class="fin-legend"><span><i style="background:#4F8A76"></i>Выручка</span><span><i style="background:#C98A5E"></i>Расходы</span><span class="fin-unit">тыс. ₸ · нажмите на период</span></div>
+      <div id="finChart"></div>
+    </div>
+    <div class="card section">
+      <h2>Партии и вес</h2>
+      <div class="fin-facts" id="finFacts"></div>
+    </div>
+    <div class="card section">
+      <h2>Прибыль по партиям (до налога)</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th class="ns">Партия</th><th class="num ns">Вес, кг</th><th class="num ns">Выручка</th><th class="num ns">Расходы</th><th class="num ns">Прибыль</th><th class="num ns">Маржа</th></tr></thead>
+        <tbody id="finBody"></tbody>
+      </table></div>
+      <div class="count" id="finNote"></div>
+    </div>
+  </div>
+
+  <!-- АНАЛИТИКА -->
+  <div id="pageStats" hidden>
+    <div class="stats" id="statCards"></div>
+    <div class="card section">
+      <h2>Текст напоминания</h2>
+      <textarea id="remTpl" rows="5" aria-label="Текст напоминания"></textarea>
+      <div class="count" style="margin-top:8px">Подставляются: {имя} {код} {дней} {посылок} {кг} {сумма} {режим} {график}</div>
+      <div class="row" style="margin-top:10px;gap:10px"><button class="sm" id="remReset">Вернуть по умолчанию</button><span class="count" id="remMsg" style="margin:0"></span></div>
+    </div>
+    <div class="card section">
+      <h2>Скоро станут долгими (ждут 11–14 дней)</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th class="ns">Код</th><th class="ns">Имя</th><th class="ns">Телефон</th><th class="num ns">Посылок</th><th class="num ns">Кг</th><th class="num ns">Сумма</th><th class="num ns">Ждёт, дней</th><th class="num ns">До порога, дн.</th><th class="ns"></th></tr></thead>
+        <tbody id="soonBody"></tbody>
+      </table></div>
+    </div>
+    <div class="card section">
+      <h2>Долго не забирают (более <span id="lateDays"></span> дней)</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th class="ns">Код</th><th class="ns">Имя</th><th class="ns">Телефон</th><th class="num ns">Посылок</th><th class="num ns">Кг</th><th class="num ns">Сумма</th><th class="num ns">Ждёт, дней</th><th class="ns"></th></tr></thead>
+        <tbody id="lateBody"></tbody>
+      </table></div>
+    </div>
+    <div class="card section">
+      <h2>Средний заказ клиента в месяц</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th class="ns">Код</th><th class="ns">Имя</th><th class="num ns">Поставок</th><th class="num ns">Кг / мес</th><th class="num ns">₸ / мес</th><th class="num ns">Выдано</th><th class="num ns">Осталось</th></tr></thead>
+        <tbody id="avgBody"></tbody>
+      </table></div>
+    </div>
+    <div class="card section">
+      <h2>Приход по месяцам</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th class="ns">Месяц</th><th class="num ns">Поставок</th><th class="num ns">Посылок</th><th class="num ns">Кг</th><th class="num ns">Сумма</th></tr></thead>
+        <tbody id="monthBody"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<datalist id="codes"></datalist>
+
+<!-- КАРТОЧКА КЛИЕНТА -->
+<div class="overlay" id="overlay" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <div><h2 id="cTitle"></h2><div class="sub" id="cSub"></div></div>
+      <button id="cClose">Закрыть</button>
+    </div>
+    <div class="stats" id="cStats"></div>
+    <div class="card section">
+      <h2>Тариф клиента</h2>
+      <div class="hint" id="ctHint"></div>
+      <form id="ctForm" autocomplete="off">
+        <label>Индивидуальный тариф, ₸/кг</label>
+        <div class="row">
+          <input id="ctVal" type="number" min="1" step="1" placeholder="базовый" style="max-width:200px">
+          <button class="primary" type="submit">Сохранить</button>
+          <button type="button" class="danger" id="ctClear" hidden>Сбросить на базовый</button>
+        </div>
+      </form>
+      <div class="row" style="margin-top:14px;gap:10px;align-items:center"><button type="button" id="ctOwner"></button><span class="count" id="ctOwnerNote" style="margin:0"></span></div>
+    </div>
+    <div class="card section">
+      <h2>Новая посылка</h2>
+      <form id="shipForm" class="ship-form" autocomplete="off">
+        <div><label>Дата прихода</label><input id="sDate" type="date" required></div>
+        <div><label>Партия</label><select id="sBatch"></select></div>
+        <div><label>Вес, кг</label><input id="sWeight" type="number" min="0.01" step="0.01" required></div>
+        <div><label>Посылок</label><input id="sParcels" type="number" min="1" step="1" value="1" required></div>
+        <div><label>Сумма, ₸</label><input id="sAmount" type="number" min="0" step="1" required></div>
+        <button class="primary" type="submit">Добавить</button>
+      </form>
+      <div class="msg" id="sMsg"></div>
+    </div>
+    <div class="card">
+      <h2>Приходы</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th class="ns" style="width:30px"></th><th class="ns">Дата</th><th class="ns">Партия</th><th class="num ns">Кг</th><th class="num ns">Посылок</th><th class="num ns">Сумма</th><th class="ns">Статус</th><th class="ns"></th></tr></thead>
+        <tbody id="cShips"></tbody>
+      </table></div>
+      <div class="paybar" id="payBar" hidden>
+        <span id="payInfo"></span>
+        <span class="paybtns"><button type="button" id="payAll">Выбрать все неоплаченные</button><button type="button" class="primary" id="payGo" disabled>Оплатить</button></span>
+      </div>
+    </div>
+    <div class="card" id="payHist" hidden>
+      <h2>Оплаты</h2>
+      <div class="tablewrap"><table data-nocols>
+        <thead><tr><th class="ns">Дата</th><th class="ns">Способ</th><th class="num ns">Сумма</th><th class="num ns">Посылок</th><th class="ns"></th></tr></thead>
+        <tbody id="cPays"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div></main></div>
+
+<!-- ОКНО: ЖДУТ КОДА -->
+<div class="overlay" id="gOverlay" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <div><h2>Ждут кода</h2><div class="sub" id="gSub"></div></div>
+      <button type="button" id="gClose">Закрыть</button>
+    </div>
+    <div class="tablewrap"><table>
+        <thead><tr><th class="ns">Имя</th><th class="ns">Партии</th><th class="num ns">Посылок</th><th class="num ns">Кг</th><th class="num ns">Сумма</th><th class="num ns">Ждёт, дн.</th><th class="ns"></th></tr></thead>
+        <tbody id="guestBody"></tbody>
+      </table></div>
+  </div>
+</div>
+
+<!-- КАРТОЧКА ПАРТИИ -->
+<div class="overlay" id="bOverlay" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <div><h2 id="bTitle"></h2><div class="sub" id="bSub"></div></div>
+      <button id="bClose">Закрыть</button>
+    </div>
+    <div class="stats" id="bStats"></div>
+    <div class="card section" id="postCard">
+      <h2>Текст партии для группы</h2>
+      <div class="f4 ship-form" style="margin-bottom:10px">
+        <label>Приветствие<input id="pGreet"></label>
+        <label>Режим работы<input id="pHours"></label>
+        <label>График работы<input id="pDays"></label>
+      </div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;display:flex">
+        <button type="button" id="cpWa">Копировать для WhatsApp</button>
+        <button type="button" id="cpTg">Копировать для Telegram</button>
+        <button type="button" id="cpXl">Копировать для Excel</button>
+        <button type="button" id="cpXlsx" class="primary">Скачать Excel (.xlsx)</button>
+      </div>
+      <textarea id="pOut" readonly rows="8" style="width:100%;margin-top:10px;display:none;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace"></textarea>
+      <div class="sub" id="pMsg" style="margin-top:6px"></div>
+    </div>
+    <div class="card section">
+      <h2>Параметры партии</h2>
+      <form id="batchEdit" class="ship-form f4" autocomplete="off">
+        <div><label>Дата прихода</label><input id="beDate" type="date" required></div>
+        <div><label>Рейс / номер партии</label><input id="beNumber" required></div>
+        <div><label>Общий вес, кг</label><input id="beWeight" type="number" min="0.01" step="0.01" required></div>
+        <div><label>Себестоимость, ₸/кг</label><input id="beCost" type="number" min="0" step="1"></div>
+        <div class="row"><button class="primary" type="submit">Сохранить</button><button type="button" class="danger" id="beDel">Удалить партию</button></div>
+      </form>
+    </div>
+    <div class="card section">
+      <h2>Распределение по клиентам</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th class="ns">Код клиента</th><th class="ns">Клиент</th><th class="num ns">Кг</th><th class="num ns">Посылок</th><th class="num ns">Тариф</th><th class="num ns">Сумма, ₸</th><th class="ns"></th></tr></thead>
+        <tbody id="qBody"></tbody>
+      </table></div>
+      <div class="row" style="margin-top:10px;justify-content:space-between;flex-wrap:wrap">
+        <div id="qTotals" class="count" style="margin:0"></div>
+        <div class="row"><button type="button" id="qAdd">Добавить строку</button><button type="button" class="primary" id="qSave">Сохранить все</button></div>
+      </div>
+      <div class="msg" id="bsMsg"></div>
+    </div>
+    <div class="card">
+      <h2>Посылки партии</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th class="ns">Клиент</th><th class="num ns">Кг</th><th class="num ns">Посылок</th><th class="num ns">Сумма</th><th class="ns">Статус</th><th class="ns"></th></tr></thead>
+        <tbody id="bShips"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ОКНО: ОПЛАТА -->
+<div class="overlay dlg" id="pOverlay" hidden>
+  <div class="modal" style="max-width:480px">
+    <h2 id="pTitle" style="margin:0 0 10px;font-size:16px">Оплата</h2>
+    <div class="tablewrap" style="max-height:200px;overflow:auto"><table data-nocols>
+      <thead><tr><th class="ns">Дата</th><th class="ns">Партия</th><th class="num ns">Кг</th><th class="num ns">К оплате</th></tr></thead>
+      <tbody id="pRows"></tbody>
+    </table></div>
+    <div class="payform">
+      <div><label for="pAmount">Сумма оплаты, ₸</label><input id="pAmount" type="number" min="1" step="1"></div>
+      <div><label for="pMethod">Способ</label><select id="pMethod"><option value="cash">Наличные</option><option value="kaspi">Kaspi</option><option value="transfer">Перевод</option></select></div>
+      <div><label for="pDate">Дата</label><input id="pDate" type="date"></div>
+    </div>
+    <p id="pHint" style="margin:10px 0 0"></p>
+    <p id="pToday" class="count" style="margin:4px 0 0"></p>
+    <div class="btns"><button type="button" id="pNo">Отмена</button><button type="button" class="primary" id="pYes">Записать оплату</button></div>
+  </div>
+</div>
+<div class="overlay dlg" id="dlg" hidden>
+  <div class="modal">
+    <h2 id="dlgTitle" style="margin:0 0 10px;font-size:16px"></h2>
+    <p id="dlgText"></p>
+    <input id="dlgInput" type="number" hidden>
+    <div class="btns"><button id="dlgNo">Отмена</button><button class="primary" id="dlgYes">Да</button></div>
+  </div>
+</div>
+
+<script>
+// Встроенные окна вместо confirm/alert/prompt (браузерные окна в опубликованной странице заблокированы)
+function dialog({title, text, yes = 'Да', no = 'Отмена', input = null}){
+  return new Promise(resolve => {
+    const box = document.getElementById('dlg'), inp = document.getElementById('dlgInput');
+    const yesB = document.getElementById('dlgYes'), noB = document.getElementById('dlgNo');
+    document.getElementById('dlgTitle').textContent = title || '';
+    document.getElementById('dlgText').textContent = text || '';
+    yesB.textContent = yes; noB.textContent = no || ''; noB.hidden = !no;
+    inp.hidden = input === null; if (input !== null) inp.value = input;
+    box.hidden = false;
+    (input !== null ? inp : yesB).focus();
+    const finish = v => { box.hidden = true; yesB.onclick = noB.onclick = inp.onkeydown = document.onkeydown = null; resolve(v); };
+    yesB.onclick = () => finish(input !== null ? inp.value : true);
+    noB.onclick = () => finish(input !== null ? null : false);
+    inp.onkeydown = e => { if (e.key === 'Enter') yesB.onclick(); };
+    document.onkeydown = e => { if (e.key === 'Escape'){ e.stopPropagation(); noB.onclick(); } };
+  });
+}
+const uiAlert = text => dialog({title: 'Внимание', text, yes: 'OK', no: null});
+const uiPrompt = (text, def) => dialog({title: 'Выдача', text, yes: 'Далее', input: String(def)});
+
+const KEY = 'cargo_crm_clients_v1', SKEY = 'cargo_crm_shipments_v1', RKEY = 'cargo_crm_rate_v1', TKEY = 'cargo_crm_tax_v1', BKEY = 'cargo_crm_batches_v1';
+const COL = 'clients', SCOL = 'shipments', BCOL = 'batches';
+const PREFIX = 'AST-', START = 1001, LATE_DAYS = 14, VIP_KG = 50;
+let clients = load(KEY, []), shipments = load(SKEY, []), batches = load(BKEY, []), rate = load(RKEY, 0), taxRate = load(TKEY, 3);
+let editId = null, sortKey = 'code', sortDir = 1, openId = null, openBatchId = null, tab = 'clients', assignKey = null;
+let db = null, busy = 0, synced = false;
+
+const $ = id => document.getElementById(id);
+const norm = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
+const normPhone = s => String(s || '').replace(/\D/g, '').replace(/^8(?=\d{10}$)/, '7');
+const CODE_RE = /^[A-Z0-9][A-Z0-9_.-]{0,59}$/;
+const money = n => Math.round(n || 0).toLocaleString('ru-RU') + ' ₸';
+const r2 = n => Math.round((n || 0) * 100) / 100;
+const kg = n => r2(n).toLocaleString('ru-RU');
+const DAY = 86400000;
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const daysSince = ds => Math.floor((new Date(today()) - new Date(ds)) / DAY);
+const fmtDay = ds => ds ? ds.split('-').reverse().join('.') : '';
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9-]/g, '');
+const mName = k => new Date(k + '-01').toLocaleDateString('ru-RU', {month: 'long', year: 'numeric'});
+const sum = (list, f) => list.reduce((t, x) => t + (f(x) || 0), 0);
+
+// Локальная копия: кэш на случай отсутствия связи и режим без облака
+function load(k, def){ try { const v = JSON.parse(localStorage.getItem(k)); return v ?? def; } catch(e){ return def; } }
+function cache(){ try {
+  localStorage.setItem(KEY, JSON.stringify(clients)); localStorage.setItem(SKEY, JSON.stringify(shipments));
+  localStorage.setItem(BKEY, JSON.stringify(batches)); localStorage.setItem(RKEY, JSON.stringify(rate)); localStorage.setItem(TKEY, JSON.stringify(taxRate));
+} catch(e){} }
+
+function setSync(state, text){
+  const el = $('sync'); el.className = 'sync ' + state; el.lastElementChild.textContent = text;
+}
+function refreshSync(){
+  if (!db) return setSync('', 'Локальный режим (без синхронизации)');
+  if (busy) return setSync('busy', 'Сохранение…');
+  if (synced && !lastSyncAt) lastSyncAt = Date.now();
+  setSync(synced ? 'ok' : 'busy', synced ? syncText() : 'Загрузка…');
+}
+let lastSyncAt = 0;
+function syncText(){
+  const m = Math.floor((Date.now() - lastSyncAt) / 60000);
+  return 'Синхронизировано · ' + (m < 1 ? 'только что' : m < 60 ? m + ' мин назад' : Math.floor(m / 60) + ' ч назад');
+}
+setInterval(() => { if (db && synced && !busy && lastSyncAt) setSync('ok', syncText()); }, 30000);
+
+// Облачная база: клиент — документ с id = код; посылка и партия — документы со своими id
+async function cloudWrite(fn){
+  busy++; refreshSync();
+  try { await fn(); return true; }
+  catch(e){
+    if (e && e.code === 'unavailable'){
+      await new Promise(r => setTimeout(r, 500 + Math.random() * 700));
+      try { await fn(); return true; } catch(e2){ e = e2; }
+    }
+    if (e && e.code === 'dup'){ uiAlert('Этот код уже занят (возможно, его только что добавили с другого устройства).'); return false; }
+    uiAlert('Не удалось синхронизировать: ' + (e && e.code === 'quota_exceeded' ? 'база заполнена.' : e && e.code === 'invalid_argument' ? 'нет прав на изменение.' : 'нет связи с сервером, попробуйте ещё раз.'));
+    return false;
+  } finally { busy--; refreshSync(); }
+}
+
+function strip(o){ const r = {...o}; delete r.id; return JSON.parse(JSON.stringify(r)); }
+async function putShip(s){
+  if (db) return cloudWrite(() => db.collection(SCOL).doc(s.id).set(strip(s)));
+  shipments = shipments.filter(x => x.id !== s.id).concat([s]); cache(); return true;
+}
+async function removeShip(id){
+  if (db) return cloudWrite(() => db.collection(SCOL).doc(id).delete());
+  shipments = shipments.filter(x => x.id !== id); cache(); return true;
+}
+async function putBatch(b){
+  if (db) return cloudWrite(() => db.collection(BCOL).doc(b.id).set(strip(b)));
+  batches = batches.filter(x => x.id !== b.id).concat([b]); cache(); return true;
+}
+async function removeBatch(id){
+  const rows = shipments.filter(s => s.batchId === id);
+  if (db) return cloudWrite(async () => {
+    for (const s of rows) await db.collection(SCOL).doc(s.id).delete();
+    await db.collection(BCOL).doc(id).delete();
+  });
+  shipments = shipments.filter(s => s.batchId !== id); batches = batches.filter(x => x.id !== id); cache(); return true;
+}
+async function setOwner(id, v){
+  if (db) return cloudWrite(() => db.collection(COL).doc(id).update({owner: v}));
+  const c = clients.find(x => x.id === id); if (c){ if (v) c.owner = true; else delete c.owner; cache(); } return true;
+}
+async function setTariff(id, v){
+  if (db) return cloudWrite(() => db.collection(COL).doc(id).update({tariff: v}));
+  const c = clients.find(x => x.id === id); if (c){ c.tariff = v; cache(); } return true;
+}
+
+async function initCloud(){
+  try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch(e){ db = null; }
+  if (!db){ refreshSync(); return; }
+  refreshSync();
+  const got = {c: false, s: false, b: false};
+  const timer = setTimeout(() => { if (!synced) setSync('bad', 'Нет связи — показаны сохранённые данные'); }, 10000);
+  const done = (k, snap) => {
+    if (!snap.metadata.fromCache){ got[k] = true; lastSyncAt = Date.now(); }
+    if (got.c && got.s && got.b && !synced){ synced = true; clearTimeout(timer); }
+  };
+  const fail = () => { clearTimeout(timer); setSync('bad', 'Синхронизация остановлена — обновите страницу'); };
+  db.collection(COL).onSnapshot(snap => {
+    done('c', snap);
+    clients = snap.docs.map(d => ({id: d.id, ...d.data()}));
+    if (editId && !clients.some(c => c.id === editId)) resetForm();
+    if (openId && !clients.some(c => c.id === openId)) closeCard();
+    cache(); renderAll(); refreshSync();
+    if (editId) { checkCodeField(); checkPhoneField(); }
+  }, fail);
+  db.collection(SCOL).onSnapshot(snap => {
+    done('s', snap);
+    shipments = snap.docs.map(d => ({id: d.id, ...d.data()}));
+    cache(); renderAll(); refreshSync();
+  }, fail);
+  db.collection(BCOL).onSnapshot(snap => {
+    done('b', snap);
+    batches = snap.docs.map(d => ({id: d.id, ...d.data()}));
+    if (openBatchId && !batches.some(b => b.id === openBatchId)) closeBatch();
+    cache(); renderAll(); refreshSync();
+  }, fail);
+  db.doc('settings/main').onSnapshot(snap => {
+    const cached = !!(snap.metadata && snap.metadata.fromCache);
+    if (cached && !snap.exists) return;
+    settingsExists = !!snap.exists;
+    if (snap.exists){ const d = snap.data(); if (typeof d.rate === 'number') rate = d.rate; if (typeof d.taxRate === 'number') taxRate = d.taxRate; cache(); showRate(); applyCloudTexts(d); if (typeof renderFinance === 'function') renderFinance(); }
+    if (!textsSeeded && !(snap.exists && typeof snap.data().remTpl === 'string')){ textsSeeded = true; saveSettings(textsPatch()); }
+    else textsSeeded = true;
+  }, () => {});
+}
+
+// ---- Облачные настройки (settings/main) ----
+let settingsExists = false, textsSeeded = false, textsTimer = 0;
+const textsPatch = () => ({remTpl, postGreet: post.greet, postHours: post.hours, postDays: post.days});
+function saveSettings(patch){
+  if (!db) return Promise.resolve(true);
+  return cloudWrite(() => settingsExists
+    ? db.doc('settings/main').update(patch)
+    : db.doc('settings/main').set({rate, taxRate, ...textsPatch(), ...patch}));
+}
+function pushTexts(){ clearTimeout(textsTimer); textsTimer = setTimeout(() => { textsTimer = 0; saveSettings(textsPatch()); }, 800); }
+function flushTexts(){ if (textsTimer){ clearTimeout(textsTimer); textsTimer = 0; saveSettings(textsPatch()); } }
+addEventListener('pagehide', flushTexts);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushTexts(); });
+function applyCloudTexts(d){
+  if (textsTimer) return;
+  if (typeof d.remTpl === 'string'){ remTpl = d.remTpl; try { localStorage.setItem('cargo_crm_remind', remTpl); } catch(e){} if (document.activeElement !== $('remTpl')) $('remTpl').value = remTpl; }
+  [['postGreet', 'greet', 'pGreet'], ['postHours', 'hours', 'pHours'], ['postDays', 'days', 'pDays']].forEach(([f, k, id]) => {
+    if (typeof d[f] === 'string'){ post[k] = d[f]; if (document.activeElement !== $(id)) $(id).value = d[f]; }
+  });
+  try { localStorage.setItem('cargo_crm_post', JSON.stringify(post)); } catch(e){}
+}
+
+// Двухэтапное подтверждение перед любым изменением
+const ok1 = async () => true;
+async function confirm2(action, details){
+  if (!(await dialog({title: action, text: details, yes: 'Продолжить'}))) return false;
+  return dialog({title: 'Повторное подтверждение', text: action + ' — вы уверены?', yes: 'Да, подтверждаю'});
+}
+function findByCode(code, exceptId){ const c = norm(code); return clients.find(x => norm(x.code) === c && x.id !== exceptId); }
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function fmtDate(t){ return t ? new Date(t).toLocaleDateString('ru-RU') : ''; }
+const clientOf = s => clients.find(c => c.id === s.clientId);
+const isOwnerC = c => !!(c && c.owner);
+// Собственник берёт товар по себестоимости партии; обычным клиентам сумма хранится в посылке
+const amt = s => { const c = clientOf(s); if (isOwnerC(c)){ const b = batches.find(x => x.id === s.batchId); if (b && b.cost > 0) return Math.round((s.weight || 0) * b.cost); } return s.amount || 0; };
+const batchOf = s => batches.find(b => b.id === s.batchId);
+// Оплаты: s.pays = [{p: id оплаты, d: дата, a: сумма, m: cash|kaspi|transfer}]. Старые выданные посылки без поля считаются оплаченными.
+const PAY_M = {cash: 'Наличные', kaspi: 'Kaspi', transfer: 'Перевод'};
+const paidOf = s => Array.isArray(s.pays) ? s.pays.reduce((t, p) => t + (+p.a || 0), 0) : (s.status === 'issued' ? amt(s) : 0);
+const dueOf = s => s.clientId ? Math.max(0, amt(s) - paidOf(s)) : 0;
+// Делит список оплат: первые take тенге уходят в первую часть, остальное во вторую
+function splitPays(pays, take){
+  const a = [], b = []; let left = take;
+  for (const p of (pays || [])){
+    const x = Math.min(left, p.a);
+    if (x > 0) a.push({...p, a: x});
+    if (p.a - x > 0) b.push({...p, a: p.a - x});
+    left -= x;
+  }
+  return [a, b];
+}
+const tariffFor = c => c && c.tariff > 0 ? c.tariff : rate;
+const guestKey = s => (s.guest || '').trim().toLowerCase() || '__noname';
+const guestName = s => (s.guest || '').trim() || 'Без имени';
+const guestShips = key => shipments.filter(s => !s.clientId && guestKey(s) === key);
+function guestGroups(){
+  const m = {};
+  for (const s of shipments){
+    if (s.clientId) continue;
+    const k = guestKey(s), g = m[k] || (m[k] = {key: k, name: guestName(s), parcels: 0, kg: 0, sum: 0, batches: new Set(), oldest: null});
+    g.parcels += s.parcels || 0; g.kg += s.weight || 0; g.sum += s.amount || 0;
+    if (s.batchId) g.batches.add(s.batchId);
+    if (!g.oldest || s.date < g.oldest) g.oldest = s.date;
+  }
+  return Object.values(m).sort((a, b) => (a.oldest || '').localeCompare(b.oldest || ''));
+}
+const tarCell = c => { const t = tariffFor(c); return t ? money(t).replace(' ₸', '') + (isOwnerC(c) ? ' <span class="badge amber">собственник</span>' : c.tariff > 0 ? ' <span class="badge amber">индивид.</span>' : '') : '<span style="color:var(--muted)">—</span>'; };
+
+// ---- Сводки ----
+function shipsOf(id){ return shipments.filter(s => s.clientId === id); }
+function summary(list){
+  const r = {waitN: 0, waitP: 0, waitKg: 0, waitSum: 0, doneSum: 0, doneP: 0, total: 0, kgTotal: 0, oldest: null, dueSum: 0, dueDone: 0};
+  for (const s of list){
+    r.total += amt(s); r.kgTotal += s.weight || 0;
+    { const d = dueOf(s); r.dueSum += d; if (s.status === 'issued') r.dueDone += d; }
+    if (s.status === 'issued'){ r.doneSum += amt(s); r.doneP += s.parcels || 0; }
+    else {
+      r.waitN++; r.waitP += s.parcels || 0; r.waitKg += s.weight || 0; r.waitSum += amt(s);
+      if (!r.oldest || s.date < r.oldest) r.oldest = s.date;
+    }
+  }
+  return r;
+}
+function monthsSpan(firstDate){
+  if (!firstDate) return 1;
+  const a = new Date(firstDate), b = new Date(today());
+  return Math.max(1, (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() + 1);
+}
+function batchInfo(b){
+  const rows = shipments.filter(s => s.batchId === b.id);
+  const own = rows.filter(s => s.clientId);
+  const kgAll = r2(sum(rows, s => s.weight));
+  const theory = (b.totalWeight || 0) * (b.rate || 0);
+  const actual = sum(rows, amt), payable = sum(rows.filter(s => !isOwnerC(clientOf(s))), amt);
+  const cost = b.cost > 0 ? b.totalWeight * b.cost : null;
+  return {rows, kgAll, clients: new Set(rows.map(s => s.clientId || 'g:' + guestKey(s))).size, paid: sum(own.filter(s => s.status === 'issued'), amt), rest: r2((b.totalWeight || 0) - kgAll), unKg: r2(sum(rows.filter(s => !s.clientId), s => s.weight)),
+    parcels: sum(rows, s => s.parcels), theory, actual, payable, diff: theory - actual, cost,
+    profitTheory: cost == null ? null : theory - cost, profitActual: cost == null ? null : actual - cost};
+}
+
+// ---- Тариф ----
+function showRate(){ if (document.activeElement !== $('rate')) $('rate').value = rate || ''; }
+$('rateBtn').onclick = async () => {
+  const v = Math.max(0, Math.round(+$('rate').value || 0));
+  if (v === rate) return;
+  if (!await confirm2('Изменить базовый тариф', 'Было: ' + money(rate) + '/кг\nСтанет: ' + money(v) + '/кг\n\nУже внесённые посылки и партии не пересчитываются.')){ showRate(); return; }
+  if (db){ if (await saveSettings({rate: v})) rate = v; }
+  else { rate = v; cache(); }
+  showRate();
+};
+
+function renderGuests(){
+  if (tab !== 'clients') return;
+  const list = guestGroups();
+  $('guestCount').textContent = list.length;
+  $('guestBar').hidden = !list.length;
+  $('guestUrg').textContent = list.length ? 'Не получили код: ' + list.length + ' чел. Срочно оповестить.' : '';
+  $('gSub').textContent = list.length ? 'Не получили код: ' + list.length + ' чел. Срочно оповестить.' : '';
+  if (!list.length) closeGuests();
+  $('guestBody').innerHTML = list.length ? list.map(g => {
+    const d = g.oldest ? daysSince(g.oldest) : 0;
+    const bs = [...g.batches].map(id => batches.find(b => b.id === id)).filter(Boolean).map(b => b.number).join(', ') || '—';
+    return `<tr><td><b>${esc(g.name)}</b></td><td>${esc(bs)}</td><td class="num">${g.parcels}</td><td class="num">${kg(g.kg)}</td><td class="num">${money(g.sum)}</td><td class="num"><span class="badge ${d > LATE_DAYS ? 'late' : 'wait'}">${d}</span></td><td class="act"><button class="sm primary" data-gcode="${esc(g.key)}">Присвоить код</button> <button class="sm" data-gbatch="${esc(g.key)}">К партии</button></td></tr>`;
+  }).join('') : '<tr><td colspan="7" class="empty">Все клиенты с кодами</td></tr>';
+}
+function openGuests(){ renderGuests(); $('gOverlay').hidden = false; }
+function closeGuests(){ $('gOverlay').hidden = true; }
+$('guestOpen').onclick = openGuests;
+$('gClose').onclick = closeGuests;
+$('gOverlay').addEventListener('click', e => { if (e.target === $('gOverlay')) closeGuests(); });
+function startAssign(key){
+  closeGuests();
+  const g = guestGroups().find(x => x.key === key); if (!g) return;
+  resetForm(); assignKey = key;
+  $('code').value = nextCode(); $('name').value = g.name === 'Без имени' ? '' : g.name;
+  $('formTitle').textContent = 'Присвоить код клиенту';
+  $('assignNote').textContent = 'К клиенту перейдут посылки: ' + guestShips(key).length + ' (' + kg(g.kg) + ' кг, ' + money(g.sum) + ')';
+  $('assignNote').hidden = false;
+  const mm = g.name.match(/^(\D+?)\s*(\d+)$/);
+  const hits = mm ? clients.filter(x => x.name.toLowerCase().startsWith(mm[1].trim().toLowerCase()) && String(x.phone || '').replace(/\D/g, '').endsWith(mm[2])).slice(0, 5) : [];
+  $('assignSug').innerHTML = hits.map(x => `<button type="button" data-gmerge="${esc(key)}" data-code="${esc(x.code)}">${esc(x.code)} · ${esc(x.name)}${x.phone ? ' · ' + esc(x.phone) : ''}</button>`).join('');
+  checkCodeField(); $('name').focus();
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+$('guestBody').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.gcode) startAssign(b.dataset.gcode);
+  if (b.dataset.gbatch){
+    const g = guestGroups().find(x => x.key === b.dataset.gbatch), id = g && [...g.batches][0];
+    if (id){ closeGuests(); showTab('batches'); openBatch(id); }
+  }
+});
+
+function nextCode(){
+  let max = START - 1;
+  for (const c of clients){
+    const m = norm(c.code).match(/^AST-(\d+)$/);
+    if (m) max = Math.max(max, +m[1]);
+  }
+  return PREFIX + (max + 1);
+}
+
+function checkCodeField(){
+  const v = $('code').value, msg = $('codeMsg');
+  if (!norm(v)) { msg.textContent = ''; msg.className = 'msg'; return true; }
+  const d = findByCode(v, editId);
+  if (d){ msg.textContent = 'Код занят: ' + d.name + ', ' + d.city; msg.className = 'msg bad'; return false; }
+  msg.textContent = 'Код свободен'; msg.className = 'msg ok'; return true;
+}
+function checkPhoneField(){
+  const p = normPhone($('phone').value), msg = $('phoneMsg');
+  msg.textContent = ''; msg.className = 'msg';
+  if (!p) return;
+  const d = clients.find(x => x.id !== editId && normPhone(x.phone) === p);
+  if (d){ msg.textContent = 'Этот номер уже есть у ' + d.code + ' (' + d.name + ')'; msg.className = 'msg warn'; }
+}
+
+$('code').addEventListener('input', checkCodeField);
+$('phone').addEventListener('input', checkPhoneField);
+$('genBtn').onclick = () => { $('code').value = nextCode(); checkCodeField(); };
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const data = {
+    code: norm($('code').value),
+    name: $('name').value.trim(),
+    phone: $('phone').value.trim(),
+    city: $('city').value.trim()
+  };
+  if (!data.code || !data.name || !data.city) return;
+  if (!CODE_RE.test(data.code)){ const m = $('codeMsg'); m.textContent = 'Код: только латиница, цифры, дефис'; m.className = 'msg bad'; $('code').focus(); return; }
+  if (!checkCodeField()) { $('code').focus(); return; }
+  const old = editId ? clients.find(x => x.id === editId) : null;
+  const guestMoved = !old && assignKey ? guestShips(assignKey) : [];
+  const info = 'Код: ' + data.code + '\nИмя: ' + data.name + '\nТелефон: ' + (data.phone || '—') + '\nГород: ' + data.city + (guestMoved.length ? '\nПерейдут посылки: ' + guestMoved.length : '');
+  if (!await ok1(old ? 'Сохранить изменения клиента ' + old.code : 'Добавить нового клиента', info)) return;
+  const rec = {...data, created: old ? old.created : Date.now(), updated: Date.now(), tariff: old && old.tariff > 0 ? old.tariff : null, ...(old && old.owner ? {owner: true} : {})};
+  const moved = old && old.id !== data.code ? shipsOf(old.id) : [];
+  const btn = $('saveBtn'); btn.disabled = true;
+  let ok = true;
+  if (db){
+    ok = await cloudWrite(async () => {
+      const ref = db.collection(COL).doc(data.code);
+      if (!old || old.id !== data.code){
+        const ex = await ref.get();               // свежая проверка на сервере
+        if (ex.exists) throw {code: 'dup'};
+      }
+      await ref.set(rec);
+      for (const s of guestMoved) await db.collection(SCOL).doc(s.id).set(strip({...s, clientId: data.code, guest: undefined}));
+      for (const s of moved) await db.collection(SCOL).doc(s.id).update({clientId: data.code});
+      if (old && old.id !== data.code) await db.collection(COL).doc(old.id).delete();
+    }).catch(() => false);
+  } else {
+    clients = clients.filter(x => x.id !== (old && old.id));
+    clients.push({id: data.code, ...rec});
+    for (const s of moved) s.clientId = data.code;
+    for (const s of guestMoved){ s.clientId = data.code; delete s.guest; }
+    cache();
+  }
+  btn.disabled = false;
+  if (ok) resetForm(); else checkCodeField();
+  renderAll();
+};
+
+function resetForm(){
+  editId = null; assignKey = null; $('assignNote').hidden = true; $('assignSug').innerHTML = '';
+  $('form').reset(); $('city').value = 'Астана';
+  $('formTitle').textContent = 'Новый клиент';
+  $('saveBtn').textContent = 'Добавить';
+  $('cancelBtn').hidden = true;
+  $('delBtn').hidden = true;
+  $('codeMsg').textContent = ''; $('phoneMsg').textContent = '';
+  render();
+}
+$('cancelBtn').onclick = resetForm;
+$('delBtn').onclick = () => { if (editId) del(editId); };
+
+function startEdit(id){
+  const c = clients.find(x => x.id === id); if (!c) return;
+  editId = id; assignKey = null; $('assignNote').hidden = true;
+  $('code').value = c.code; $('name').value = c.name; $('phone').value = c.phone || ''; $('city').value = c.city;
+  $('formTitle').textContent = 'Изменить клиента';
+  $('saveBtn').textContent = 'Сохранить';
+  $('cancelBtn').hidden = false;
+  $('delBtn').hidden = false;
+  checkCodeField(); checkPhoneField();
+  render();
+  $('name').focus();
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+async function del(id){
+  const c = clients.find(x => x.id === id); if (!c) return;
+  const ss = shipsOf(id);
+  if (!await confirm2('Удалить клиента ' + c.code, 'Имя: ' + c.name + '\nГород: ' + c.city + (ss.length ? '\nВместе с клиентом удалятся его посылки: ' + ss.length : '') + '\n\nДействие нельзя отменить.')) return;
+  if (db){
+    cloudWrite(async () => {
+      for (const s of ss) await db.collection(SCOL).doc(s.id).delete();
+      await db.collection(COL).doc(id).delete();
+    });
+  } else {
+    clients = clients.filter(x => x.id !== id);
+    shipments = shipments.filter(s => s.clientId !== id);
+    cache();
+  }
+  if (editId === id) resetForm();
+  if (openId === id) closeCard();
+  renderAll();
+}
+
+$('checkInput').addEventListener('input', () => {
+  const v = $('checkInput').value, msg = $('checkMsg');
+  if (!norm(v)) { msg.textContent = ''; msg.className = 'msg'; return; }
+  const d = findByCode(v);
+  if (d){ msg.textContent = 'Занят: ' + d.name + ', ' + d.city + (d.phone ? ', ' + d.phone : ''); msg.className = 'msg bad'; }
+  else { msg.textContent = 'Код свободен'; msg.className = 'msg ok'; }
+});
+
+function codeNum(c){ const m = norm(c).match(/(\d+)$/); return m ? +m[1] : Infinity; }
+document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
+  const k = th.dataset.k; sortDir = sortKey === k ? -sortDir : 1; sortKey = k; render();
+});
+
+let chipF = 'all';
+function renderChips(){
+  const cities = [...new Set(clients.map(c => (c.city || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
+  if (chipF.startsWith('city:') && !cities.includes(chipF.slice(5))) chipF = 'all';
+  const items = [['all', 'Все'], ['vip', 'Удобные ' + VIP_KG + ' кг+'], ['tariff', 'Индивидуальный тариф'], ['late', 'Долго не забирают (' + LATE_DAYS + ' дней)']].concat(cities.map(x => ['city:' + x, x]));
+  $('chips').innerHTML = items.map(([k, t]) => `<button type="button" class="chip${k === chipF ? ' on' : ''}" data-chip="${esc(k)}" aria-pressed="${k === chipF}">${esc(t)}</button>`).join('');
+}
+function visible(){
+  const q = $('search').value.trim().toLowerCase();
+  const qd = q.replace(/\D/g, '');
+  let list = clients.filter(c => !q ||
+    [c.code, c.name, c.city, c.phone].some(v => String(v || '').toLowerCase().includes(q)) ||
+    (qd.length >= 3 && normPhone(c.phone).includes(qd)));
+  if (chipF !== 'all'){
+    const vs = chipF === 'vip' ? vipIds() : null;
+    list = list.filter(c => {
+      if (chipF === 'vip') return vs.has(c.id);
+      if (chipF === 'tariff') return c.tariff > 0 && !isOwnerC(c);
+      if (chipF === 'late'){ const o = summary(shipsOf(c.id)).oldest; return !!o && daysSince(o) > LATE_DAYS; }
+      return chipF.startsWith('city:') && c.city === chipF.slice(5);
+    });
+  }
+  const due = {};
+  if (sortKey === 'due') for (const c of list) due[c.id] = summary(shipsOf(c.id)).waitSum;
+  list.sort((a, b) => {
+    let r;
+    if (sortKey === 'code') r = codeNum(a.code) - codeNum(b.code) || a.code.localeCompare(b.code);
+    else if (sortKey === 'created') r = (a.created || 0) - (b.created || 0);
+    else if (sortKey === 'due') r = due[a.id] - due[b.id];
+    else if (sortKey === 'tariff') r = tariffFor(a) - tariffFor(b);
+    else r = String(a[sortKey] || '').localeCompare(String(b[sortKey] || ''), 'ru');
+    return r * sortDir;
+  });
+  return list;
+}
+
+function render(){
+  renderChips();
+  const list = visible(); const vipSet = vipIds();
+  $('tbody').innerHTML = list.length ? list.map(c => {
+    const s = summary(shipsOf(c.id));
+    const late = s.oldest && daysSince(s.oldest) > LATE_DAYS;
+    const vip = vipSet.has(c.id);
+    const due = s.waitN ? `<span class="badge ${late ? 'late' : 'wait'}">${s.waitP} пос. · ${money(s.waitSum)}</span>` : '<span style="color:var(--muted)">—</span>';
+    return `
+    <tr class="click ${c.id === editId ? 'hl' : ''}" data-open="${esc(c.id)}">
+      <td class="code">${esc(c.code)}${late || vip ? '<br>' : ''}${late ? rb('14+') : ''}${vip ? rb('50+', 'violet') : ''}</td>
+      <td>${esc(c.name)}</td>
+      <td>${esc(c.phone)}</td>
+      <td>${esc(c.city)}</td>
+      <td class="num">${tarCell(c)}</td>
+      <td class="num">${due}</td>
+      <td>${fmtDate(c.created)}</td>
+      <td class="act">
+        <button class="sm" data-edit="${esc(c.id)}">Изменить</button>
+        <button class="sm danger" data-del="${esc(c.id)}">Удалить</button>
+      </td>
+    </tr>`; }).join('') : `<tr><td colspan="8" class="empty">${clients.length ? 'Ничего не найдено' : 'Клиентов пока нет'}</td></tr>`;
+  $('count').textContent = 'Показано: ' + list.length + ' из ' + clients.length + ' · нажмите на клиента, чтобы открыть карточку и приходы';
+}
+$('search').addEventListener('input', render);
+$('chips').addEventListener('click', e => { const b = e.target.closest('[data-chip]'); if (b){ chipF = b.dataset.chip; render(); const n = $('chips').querySelector('.chip.on'); if (n) n.focus(); } });
+$('tbody').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b){
+    if (b.dataset.edit) startEdit(b.dataset.edit);
+    if (b.dataset.del) del(b.dataset.del);
+    return;
+  }
+  const tr = e.target.closest('tr[data-open]');
+  if (tr) openCard(tr.dataset.open);
+});
+
+// ---- Карточка клиента ----
+function openCard(id){
+  closeBatch();
+  if (openId !== id) paySel.clear();
+  openId = id;
+  $('sDate').value = today(); $('sWeight').value = ''; $('sParcels').value = 1; $('sAmount').value = ''; $('sBatch').value = '';
+  delete $('sAmount').dataset.manual;
+  $('sMsg').textContent = '';
+  $('overlay').hidden = false;
+  renderCard();
+  $('sWeight').focus();
+}
+function closeCard(){ openId = null; $('overlay').hidden = true; }
+$('cClose').onclick = closeCard;
+$('overlay').addEventListener('click', e => { if (e.target === $('overlay')) closeCard(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !$('dlg').hidden) return;
+  if (!$('pOverlay').hidden) closePay(); else if (!$('gOverlay').hidden) closeGuests(); else if (openId) closeCard(); else if (openBatchId) closeBatch();
+});
+
+const ICO_BOX = '<svg class="kico" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true" style="filter:drop-shadow(0 8px 8px rgba(120,80,40,.25))"><polygon points="24,6 42,15 24,24 6,15" fill="#EBD0B2"/><polygon points="6,15 24,24 24,43 6,34" fill="#D7A97E"/><polygon points="24,24 42,15 42,34 24,43" fill="#BF8A5E"/></svg>';
+const ICO_COIN = '<svg class="kico" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true" style="filter:drop-shadow(0 8px 8px rgba(47,90,79,.25))"><g><rect x="8" y="30" width="32" height="6" fill="#7FAE9B"/><ellipse cx="24" cy="36" rx="16" ry="7" fill="#7FAE9B"/><ellipse cx="24" cy="30" rx="16" ry="7" fill="#9CC2B2"/><rect x="8" y="21" width="32" height="6" fill="#8FBBA8"/><ellipse cx="24" cy="27" rx="16" ry="7" fill="#8FBBA8"/><ellipse cx="24" cy="21" rx="16" ry="7" fill="#9CC2B2"/><rect x="8" y="12" width="32" height="6" fill="#7FAE9B"/><ellipse cx="24" cy="18" rx="16" ry="7" fill="#7FAE9B"/><ellipse cx="24" cy="12" rx="16" ry="7" fill="#B9D6C9"/><ellipse cx="24" cy="12" rx="9" ry="3.6" fill="#9CC2B2"/></g></svg>';
+function stat(label, value, sub, bad, key, ico){ return `<div class="stat${bad ? ' bad' : ''}${key ? ' key' : ''}${ico ? ' hasico' : ''}">${ico || ''}<span>${label}</span><b>${value}</b>${sub ? `<small>${sub}</small>` : ''}</div>`; }
+
+function renderCard(){
+  if (!openId) return;
+  const c = clients.find(x => x.id === openId); if (!c){ closeCard(); return; }
+  const list = shipsOf(c.id).sort((a, b) => (a.status === 'issued') - (b.status === 'issued') || b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0));
+  const s = summary(list);
+  const first = list.reduce((m, x) => !m || x.date < m ? x.date : m, null);
+  const months = monthsSpan(first);
+  $('cTitle').textContent = c.code + ' — ' + c.name;
+  $('cSub').textContent = [c.phone, c.city, c.tariff > 0 ? 'индивидуальный тариф ' + money(c.tariff) + '/кг' : ''].filter(Boolean).join(' · ');
+  $('ctHint').textContent = 'Сейчас: ' + money(tariffFor(c)) + '/кг (' + (c.tariff > 0 ? 'индивидуальный' : 'базовый') + '). Новые посылки считаются по этому тарифу, уже внесённые не пересчитываются.';
+  if (document.activeElement !== $('ctVal')) $('ctVal').value = c.tariff > 0 ? c.tariff : '';
+  $('ctClear').hidden = !(c.tariff > 0);
+  $('ctOwner').textContent = isOwnerC(c) ? 'Снять отметку «собственник»' : 'Отметить собственником';
+  $('ctOwnerNote').textContent = isOwnerC(c) ? 'Товар по себестоимости партии, сумма в партиях скрыта, в WhatsApp не входит' : '';
+  $('cStats').innerHTML =
+    stat('К выдаче', s.waitP + ' пос. · ' + kg(s.waitKg) + ' кг', s.waitN ? 'приходов в ожидании: ' + s.waitN : 'нет товаров') +
+    stat('Осталось оплатить', money(s.dueSum), s.dueDone ? 'за выданное: ' + money(s.dueDone) : '', s.dueDone > 0, true) +
+    stat('Забрал на сумму', money(s.doneSum), 'посылок: ' + s.doneP) +
+    stat('В среднем за месяц', money(s.total / months), kg(s.kgTotal / months) + ' кг');
+  for (const id of [...paySel]) if (!list.some(x => x.id === id && dueOf(x) > 0)) paySel.delete(id);
+  $('cShips').innerHTML = list.length ? list.map(x => {
+    const d = daysSince(x.date);
+    const st = x.status === 'issued'
+      ? `<span class="badge done">Выдано ${fmtDay(x.issuedDate)}</span>`
+      : `<span class="badge ${d > LATE_DAYS ? 'late' : 'wait'}">Ждёт ${d} дн.</span>` + (d > LATE_DAYS ? rb('14+') : '');
+    const b = batchOf(x);
+    const a = amt(x), paid = paidOf(x), due = dueOf(x);
+    const pst = a <= 0 ? '' : '<div class="sub">' + (due <= 0 ? '<span class="badge done">Оплачено</span>' : paid > 0 ? `<span class="badge wait">Долг ${money(due)}</span>` : '<span class="badge late">Не оплачено</span>') + '</div>';
+    const act = '<div class="actcol">' + (due > 0 ? `<button class="sm" data-pay="${esc(x.id)}">Оплатить</button>` : '') + (x.status === 'issued' ? '' : `<button class="sm" data-issue="${esc(x.id)}">Выдать</button>`) + `<button class="sm danger" data-sdel="${esc(x.id)}">Удалить</button></div>`;
+    const chk = due > 0 ? `<input type="checkbox" data-pick="${esc(x.id)}" ${paySel.has(x.id) ? 'checked' : ''} aria-label="Выбрать для оплаты">` : '';
+    return `<tr><td class="pk">${chk}</td><td>${fmtDay(x.date)}</td><td>${b ? esc(b.number) : '—'}</td><td class="num">${kg(x.weight)}</td><td class="num">${x.parcels}</td><td class="num">${money(a)}${pst}</td><td>${st}</td><td class="act">${act}</td></tr>`;
+  }).join('') : '<tr><td colspan="8" class="empty">Приходов пока нет</td></tr>';
+  renderPayBar(list);
+  renderPayHist(list);
+}
+
+const paySel = new Set();
+function renderPayBar(list){
+  const dueList = list.filter(x => dueOf(x) > 0);
+  $('payBar').hidden = !dueList.length;
+  const sel = dueList.filter(x => paySel.has(x.id));
+  $('payInfo').textContent = sel.length ? 'Выбрано: ' + sel.length + ' · к оплате ' + money(sum(sel, dueOf)) : 'Долг по посылкам: ' + money(sum(dueList, dueOf)) + '. Отметьте посылки галочками или нажмите «Оплатить» в строке.';
+  $('payGo').disabled = !sel.length;
+  $('payAll').textContent = sel.length === dueList.length && sel.length ? 'Снять выбор' : 'Выбрать все неоплаченные';
+}
+function payGroups(list){
+  const m = {};
+  for (const s of list) for (const p of (s.pays || [])){
+    const g = m[p.p] || (m[p.p] = {id: p.p, d: p.d, m: p.m, a: 0, n: new Set()});
+    g.a += +p.a || 0; g.n.add(s.id);
+  }
+  return Object.values(m).sort((a, b) => b.d.localeCompare(a.d));
+}
+function renderPayHist(list){
+  const g = payGroups(list);
+  $('payHist').hidden = !g.length;
+  $('cPays').innerHTML = g.map(x => `<tr><td>${fmtDay(x.d)}</td><td>${esc(PAY_M[x.m] || x.m || '—')}</td><td class="num">${money(x.a)}</td><td class="num">${x.n.size}</td><td class="act"><button class="sm danger" data-unpay="${esc(x.id)}">Отменить</button></td></tr>`).join('');
+}
+let payIds = [];
+function todayTotals(){
+  const t = {cash: 0, kaspi: 0, transfer: 0}, d = today();
+  for (const s of shipments) for (const p of (s.pays || [])) if (p.d === d && t[p.m] !== undefined) t[p.m] += +p.a || 0;
+  const tot = t.cash + t.kaspi + t.transfer;
+  return tot ? 'Принято сегодня: ' + money(tot) + ' (наличные ' + money(t.cash) + ', Kaspi ' + money(t.kaspi) + ', перевод ' + money(t.transfer) + ')' : '';
+}
+function openPay(ids){
+  const c = clients.find(x => x.id === openId); if (!c) return;
+  const list = ids.map(id => shipments.find(x => x.id === id)).filter(x => x && dueOf(x) > 0).sort((a, b) => a.date.localeCompare(b.date) || (a.created || 0) - (b.created || 0));
+  if (!list.length) return;
+  payIds = list.map(x => x.id);
+  const total = sum(list, dueOf);
+  $('pTitle').textContent = 'Оплата · ' + c.code + ' — ' + c.name;
+  $('pRows').innerHTML = list.map(x => { const b = batchOf(x); return `<tr><td>${fmtDay(x.date)}</td><td>${b ? esc(b.number) : '—'}</td><td class="num">${kg(x.weight)}</td><td class="num">${money(dueOf(x))}</td></tr>`; }).join('') + `<tr><td colspan="3"><b>Итого</b></td><td class="num"><b>${money(total)}</b></td></tr>`;
+  $('pAmount').value = total; $('pAmount').max = total; $('pDate').value = today();
+  $('pToday').textContent = todayTotals();
+  updPayHint();
+  $('pOverlay').hidden = false;
+}
+function payTotal(){ return sum(payIds.map(id => shipments.find(x => x.id === id)).filter(Boolean), dueOf); }
+function updPayHint(){
+  const t = payTotal(), v = Math.round(+$('pAmount').value);
+  const h = $('pHint');
+  if (!(v >= 1)){ h.textContent = 'Введите сумму.'; h.className = 'msg bad'; }
+  else if (v > t){ h.textContent = 'Сумма больше долга (' + money(t) + ').'; h.className = 'msg bad'; }
+  else if (v < t){ h.textContent = 'Частичная оплата. Остаток ' + money(t - v) + ' останется долгом, оплата пойдёт на самые старые посылки.'; h.className = 'msg warn'; }
+  else { h.textContent = 'Полная оплата.'; h.className = 'msg ok'; }
+}
+$('pAmount').addEventListener('input', updPayHint);
+function closePay(){ $('pOverlay').hidden = true; payIds = []; }
+$('pNo').onclick = closePay;
+$('pOverlay').addEventListener('click', e => { if (e.target === $('pOverlay')) closePay(); });
+$('pYes').onclick = async () => {
+  const t = payTotal(), v = Math.round(+$('pAmount').value), d = $('pDate').value, m = $('pMethod').value;
+  if (!(v >= 1) || v > t || !d){ updPayHint(); if (!d) uiAlert('Укажите дату оплаты.'); return; }
+  const list = payIds.map(id => shipments.find(x => x.id === id)).filter(x => x && dueOf(x) > 0).sort((a, b) => a.date.localeCompare(b.date) || (a.created || 0) - (b.created || 0));
+  const pid = uid(); let left = v, good = true;
+  $('pYes').disabled = true;
+  for (const s of list){
+    if (left <= 0) break;
+    const a = Math.min(dueOf(s), left);
+    if (a <= 0) continue;
+    // Отдельная запись на каждую посылку; после первого сбоя остальные не пишем
+    if (!await putShip({...s, pays: [...(Array.isArray(s.pays) ? s.pays : []), {p: pid, d, a, m}]})){ good = false; break; }
+    left -= a;
+  }
+  $('pYes').disabled = false;
+  closePay();
+  if (good) paySel.clear();
+  renderAll();
+};
+$('cShips').addEventListener('change', e => {
+  const k = e.target.dataset && e.target.dataset.pick; if (!k) return;
+  if (e.target.checked) paySel.add(k); else paySel.delete(k);
+  renderCard();
+});
+$('payAll').onclick = () => {
+  const c = clients.find(x => x.id === openId); if (!c) return;
+  const due = shipsOf(c.id).filter(x => dueOf(x) > 0);
+  if (due.length && due.every(x => paySel.has(x.id))) paySel.clear(); else due.forEach(x => paySel.add(x.id));
+  renderCard();
+};
+$('payGo').onclick = () => openPay([...paySel]);
+$('cPays').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b || !b.dataset.unpay) return;
+  const c = clients.find(x => x.id === openId); if (!c) return;
+  const pid = b.dataset.unpay, g = payGroups(shipsOf(c.id)).find(x => x.id === pid); if (!g) return;
+  if (!await confirm2('Отменить оплату клиента ' + c.code, 'Дата: ' + fmtDay(g.d) + '\nСпособ: ' + (PAY_M[g.m] || g.m) + '\nСумма: ' + money(g.a) + '\n\nСумма снова станет долгом по этим посылкам.')) return;
+  for (const s of shipsOf(c.id).filter(x => (x.pays || []).some(p => p.p === pid))){
+    if (!await putShip({...s, pays: s.pays.filter(p => p.p !== pid)})) break;
+  }
+  renderAll();
+});
+
+$('ctForm').onsubmit = async e => {
+  e.preventDefault();
+  const c = clients.find(x => x.id === openId); if (!c) return;
+  const v = Math.round(+$('ctVal').value);
+  if (!(v > 0)){ uiAlert('Укажите тариф больше нуля или нажмите «Сбросить на базовый».'); return; }
+  if (v === c.tariff) return;
+  if (!await confirm2('Изменить тариф клиента ' + c.code, 'Имя: ' + c.name + '\nБыло: ' + money(tariffFor(c)) + '/кг' + (c.tariff > 0 ? ' (индивидуальный)' : ' (базовый)') + '\nСтанет: ' + money(v) + '/кг\n\nУже внесённые посылки не пересчитываются.')) return;
+  await setTariff(c.id, v);
+  renderAll();
+};
+$('ctOwner').onclick = async () => {
+  const c = clients.find(x => x.id === openId); if (!c) return;
+  const on = !isOwnerC(c);
+  if (!await confirm2((on ? 'Отметить собственником ' : 'Снять отметку собственника с ') + c.code, 'Имя: ' + c.name + (on ? '\n\nТовар будет считаться по себестоимости партии, сумма в партиях скрыта, в списки WhatsApp и Telegram клиент не попадёт.' : '\n\nКлиент снова будет считаться по тарифу.'))) return;
+  await setOwner(c.id, on ? true : null);
+  renderAll();
+};
+$('ctClear').onclick = async () => {
+  const c = clients.find(x => x.id === openId); if (!c || !(c.tariff > 0)) return;
+  if (!await confirm2('Сбросить тариф клиента ' + c.code, 'Имя: ' + c.name + '\nСейчас: ' + money(c.tariff) + '/кг\nСтанет базовый: ' + money(rate) + '/кг\n\nУже внесённые посылки не пересчитываются.')) return;
+  await setTariff(c.id, null);
+  $('ctVal').value = '';
+  renderAll();
+};
+
+// Сумма по тарифу клиента (индивидуальному, если есть), пока её не поправили вручную
+function autoAmount(){
+  const c = clients.find(x => x.id === openId);
+  if (!$('sAmount').dataset.manual && tariffFor(c)) $('sAmount').value = Math.round((+$('sWeight').value || 0) * tariffFor(c)) || '';
+}
+$('sWeight').addEventListener('input', autoAmount);
+$('sAmount').addEventListener('input', () => { if ($('sAmount').value) $('sAmount').dataset.manual = '1'; else delete $('sAmount').dataset.manual; });
+
+$('shipForm').onsubmit = async e => {
+  e.preventDefault();
+  const c = clients.find(x => x.id === openId); if (!c) return;
+  const w = +$('sWeight').value, p = Math.round(+$('sParcels').value), a = Math.round(+$('sAmount').value), d = $('sDate').value;
+  const bid = $('sBatch').value, b = batches.find(x => x.id === bid);
+  if (!(w > 0) || !(p >= 1) || !(a >= 0) || !d){ $('sMsg').textContent = 'Заполните дату, вес, количество посылок и сумму'; $('sMsg').className = 'msg bad'; return; }
+  if (!await ok1('Добавить посылку клиенту ' + c.code, 'Имя: ' + c.name + '\nДата: ' + fmtDay(d) + '\nПартия: ' + (b ? b.number : '—') + '\nВес: ' + kg(w) + ' кг\nПосылок: ' + p + '\nСумма: ' + money(a))) return;
+  const ok = await putShip({id: uid(), clientId: c.id, ...(b ? {batchId: b.id} : {}), date: d, weight: w, parcels: p, amount: a, status: 'wait', created: Date.now()});
+  if (ok){
+    $('sWeight').value = ''; $('sParcels').value = 1; $('sAmount').value = ''; delete $('sAmount').dataset.manual;
+    $('sMsg').textContent = 'Посылка добавлена'; $('sMsg').className = 'msg ok';
+  }
+  renderAll();
+};
+
+$('cShips').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const c = clients.find(x => x.id === openId);
+  if (b.dataset.pay){ openPay([b.dataset.pay]); return; }
+  if (b.dataset.issue){
+    const s = shipments.find(x => x.id === b.dataset.issue); if (!s) return;
+    let n = s.parcels;
+    if (s.parcels > 1){
+      const ans = await uiPrompt('Сколько посылок выдать? (из ' + s.parcels + ')', s.parcels);
+      if (ans === null) return;
+      n = Math.round(+ans);
+      if (!(n >= 1 && n <= s.parcels)){ uiAlert('Введите число от 1 до ' + s.parcels); return; }
+    }
+    const part = n / s.parcels;
+    const wPart = r2(s.weight * part), aPart = Math.round(s.amount * part);
+    if (!await ok1('Выдать товар клиенту ' + c.code, 'Имя: ' + c.name + '\nПриход от ' + fmtDay(s.date) + '\nВыдать посылок: ' + n + ' из ' + s.parcels + '\nВес: ' + kg(wPart) + ' кг\nСумма: ' + money(aPart))) return;
+    if (n === s.parcels){
+      await putShip({...s, status: 'issued', issuedDate: today(), pays: Array.isArray(s.pays) ? s.pays : []});
+    } else {
+      // Частичная выдача: остаток остаётся в ожидании, выданная часть — отдельной записью
+      // Оплаты делятся так: сначала покрывается выдаваемая часть, остаток оплат остаётся за невыданной
+      const [pIssued, pRest] = splitPays(Array.isArray(s.pays) ? s.pays : [], aPart);
+      if (await putShip({...s, parcels: s.parcels - n, weight: r2(s.weight - wPart), amount: s.amount - aPart, pays: pRest}))
+        await putShip({id: uid(), clientId: s.clientId, ...(s.batchId ? {batchId: s.batchId} : {}), date: s.date, weight: wPart, parcels: n, amount: aPart, status: 'issued', issuedDate: today(), splitFrom: s.id, created: Date.now(), pays: pIssued});
+    }
+    renderAll();
+  }
+  if (b.dataset.sdel){
+    const s = shipments.find(x => x.id === b.dataset.sdel); if (!s) return;
+    if (!await confirm2('Удалить посылку у клиента ' + c.code, 'Дата: ' + fmtDay(s.date) + '\nВес: ' + kg(s.weight) + ' кг\nПосылок: ' + s.parcels + '\nСумма: ' + money(s.amount) + '\nСтатус: ' + (s.status === 'issued' ? 'выдано' : 'ждёт выдачи') + '\n\nДействие нельзя отменить.')) return;
+    await removeShip(s.id);
+    renderAll();
+  }
+});
+
+// ---- Партии ----
+$('batchForm').onsubmit = async e => {
+  e.preventDefault();
+  const d = $('nbDate').value, w = +$('nbWeight').value, cost = Math.max(0, Math.round(+$('nbCost').value || 0));
+  const number = $('nbNumber').value.trim() || ('от ' + fmtDay(d));
+  if (!d || !(w > 0)){ $('nbMsg').textContent = 'Укажите дату и общий вес'; $('nbMsg').className = 'msg bad'; return; }
+  if (!rate) { $('nbMsg').textContent = 'Сначала задайте базовый тариф слева'; $('nbMsg').className = 'msg warn'; }
+  if (!await ok1('Создать партию', 'Дата: ' + fmtDay(d) + '\nНомер: ' + number + '\nОбщий вес: ' + kg(w) + ' кг\nБазовый тариф: ' + money(rate) + '/кг\nСебестоимость: ' + (cost ? money(cost) + '/кг' : '—'))) return;
+  const b = {id: uid(), date: d, number, totalWeight: w, cost, rate, created: Date.now()};
+  if (await putBatch(b)){
+    $('nbWeight').value = ''; $('nbNumber').value = ''; $('nbCost').value = '';
+    $('nbMsg').textContent = '';
+    renderAll(); openBatch(b.id);
+  }
+};
+
+function renderBatchKpi(){
+  const sel = $('kpiBatch'), cur = sel.value || 'all';
+  const sorted = batches.slice().sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0));
+  sel.innerHTML = '<option value="all">Все партии</option>' + sorted.map(b => `<option value="${esc(b.id)}">Партия ${esc(b.number)} · ${fmtDay(b.date)}</option>`).join('');
+  sel.value = sorted.some(b => b.id === cur) ? cur : 'all';
+  const ships = shipments.filter(x => sel.value === 'all' || x.batchId === sel.value);
+  const coded = ships.filter(x => x.clientId);
+  const wait = coded.filter(x => x.status !== 'issued');
+  $('bKpi').innerHTML =
+    stat('Общий вес', kg(sum(ships, x => x.weight)) + ' кг', sel.value === 'all' ? 'партий: ' + batches.length : '', false, false, ICO_BOX) +
+    stat('Мест', String(sum(ships, x => x.parcels))) +
+    stat('Клиентов', String(new Set(coded.map(x => x.clientId)).size), ships.length > coded.length ? 'без кода: ' + (ships.length - coded.length) : '') +
+    stat('Сумма к выдаче', money(sum(wait, amt)), 'посылок: ' + sum(wait, x => x.parcels), false, true, ICO_COIN);
+}
+document.addEventListener('change', e => { if (e.target && e.target.id === 'kpiBatch') renderBatchKpi(); });
+function renderBatches(){
+  if (tab !== 'batches') return;
+  renderBatchKpi();
+  const list = batches.slice().sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0));
+  let tw = 0, tt = 0, ta = 0;
+  $('bBody').innerHTML = list.length ? list.map(b => {
+    const i = batchInfo(b); tw += b.totalWeight || 0; tt += i.theory; ta += i.actual;
+    return `<tr class="click" data-bopen="${esc(b.id)}"><td>${fmtDay(b.date)}</td><td>${esc(b.number)}</td><td class="num">${kg(b.totalWeight)}</td><td class="num">${kg(i.kgAll)}</td><td class="num ${i.rest < -0.005 ? 'neg' : ''}">${kg(i.rest)}</td><td class="num">${i.clients}</td><td class="num">${i.parcels}</td><td class="num">${money(i.theory)}</td><td class="num">${money(i.actual)}</td><td class="num ${i.diff > 0.5 ? 'neg' : ''}">${money(i.diff)}</td><td class="num">${i.cost == null ? '—' : money(i.profitTheory)}</td><td class="num">${i.cost == null ? '—' : money(i.profitActual)}</td></tr>`;
+  }).join('') : '<tr><td colspan="12" class="empty">Партий пока нет</td></tr>';
+  $('bTotals').textContent = list.length ? 'Итого: партий ' + list.length + ' · ' + kg(tw) + ' кг · должно выйти ' + money(tt) + ' · начислено ' + money(ta) + ' · недобор ' + money(tt - ta) + ' · нажмите на партию, чтобы открыть' : '';
+}
+
+function openBatch(id){
+  closeCard();
+  const b = batches.find(x => x.id === id); if (!b) return;
+  openBatchId = id;
+  $('beDate').value = b.date; $('beNumber').value = b.number; $('beWeight').value = b.totalWeight; $('beCost').value = b.cost || '';
+  $('bsMsg').textContent = ''; $('pOut').style.display = 'none'; $('pMsg').textContent = '';
+  qRows = [newQ(), newQ(), newQ()];
+  $('bOverlay').hidden = false;
+  renderBatchModal();
+  renderQuick();
+  document.querySelector('#qBody [data-f=code]').focus();
+}
+function closeBatch(){ openBatchId = null; $('bOverlay').hidden = true; }
+$('bClose').onclick = closeBatch;
+$('bOverlay').addEventListener('click', e => { if (e.target === $('bOverlay')) closeBatch(); });
+
+const rankRow = x => { const c = clientOf(x); return isOwnerC(c) ? 0 : c && c.tariff > 0 ? 1 : !x.clientId ? 2 : 3; };
+const sortBatchRows = rows => rows.slice().sort((a, b) => rankRow(a) - rankRow(b) || (a.created || 0) - (b.created || 0));
+function renderBatchModal(){
+  if (!openBatchId) return;
+  const b = batches.find(x => x.id === openBatchId); if (!b){ closeBatch(); return; }
+  const i = batchInfo(b);
+  $('bTitle').textContent = 'Партия ' + b.number;
+  $('bSub').textContent = fmtDay(b.date);
+  $('bStats').innerHTML =
+    stat('Вес', kg(i.kgAll) + ' кг', 'из ' + kg(b.totalWeight) + ' кг', i.rest < -0.005, false, ICO_BOX) +
+    stat('К оплате', money(i.payable), 'клиентов: ' + i.clients, false, true, ICO_COIN) +
+    stat('Прибыль', i.cost != null ? money(i.profitActual) : '—', '', i.cost != null && i.profitActual < 0) +
+    (i.unKg > 0 ? stat('Без кода', kg(i.unKg) + ' кг', 'срочно оповестить', true) : '');
+  // не теряем то, что вводят в строках «привязать», при обновлении таблицы
+  const typed = {}; document.querySelectorAll('#bShips [data-aci]').forEach(el => { if (el.value) typed[el.dataset.aci] = el.value; });
+  const rows = sortBatchRows(i.rows);
+  $('bShips').innerHTML = rows.length ? rows.map(x => {
+    const c = clientOf(x);
+    const who = x.clientId ? `<b class="code">${esc(x.clientId)}</b> ${esc(c ? c.name : '')}` + (isOwnerC(c) ? ' <span class="badge amber">собственник</span>' : c && c.tariff > 0 ? ' <span class="badge amber">индивид.</span>' : '')
+      : `<b>${esc(guestName(x))}</b> <input class="inl" data-aci="${esc(x.id)}" list="codes" placeholder="Код клиента"> <button class="sm" data-assign="${esc(x.id)}">Привязать</button>`;
+    const st = x.clientId ? (x.status === 'issued' ? `<span class="badge done">Выдано ${fmtDay(x.issuedDate)}</span>` : '<span class="badge wait">Ждёт выдачи</span>') : '<span class="badge late">Нет кода: оповестить</span>';
+    return `<tr><td>${who}</td><td class="num">${kg(x.weight)}</td><td class="num">${x.parcels}</td><td class="num">${isOwnerC(c) ? '—' : money(x.amount)}</td><td>${st}</td><td class="act"><button class="sm danger" data-bdel="${esc(x.id)}">Удалить</button></td></tr>`;
+  }).join('') : '<tr><td colspan="6" class="empty">В партии пока нет посылок</td></tr>';
+  document.querySelectorAll('#bShips [data-aci]').forEach(el => { if (typed[el.dataset.aci]) el.value = typed[el.dataset.aci]; });
+  if ($('qBody').children.length){ qRows.forEach(updQ); updQTotals(); }
+}
+
+// Таблица быстрого распределения посылок по клиентам
+let qRows = [];
+const newQ = () => ({id: uid(), code: '', g: '', w: '', p: 1, a: '', manual: false});
+const qEl = (id, sel) => document.querySelector('#qBody tr[data-q="' + id + '"] ' + sel);
+function renderQuick(){
+  $('qBody').innerHTML = qRows.map(r => `<tr data-q="${r.id}">
+    <td><input class="inl" data-f="code" list="codes" value="${esc(r.code)}" placeholder="код или пусто"></td>
+    <td><span data-c="name"></span><input class="inl" data-f="g" value="${esc(r.g)}" placeholder="Имя клиента без кода" style="width:175px"><div class="sug" data-c="sug"></div></td>
+    <td class="num"><input class="inl" data-f="w" type="number" min="0.01" step="0.01" value="${esc(r.w)}" style="width:90px"></td>
+    <td class="num"><input class="inl" data-f="p" type="number" min="1" step="1" value="${esc(r.p)}" style="width:70px"></td>
+    <td class="num" data-c="tar"></td>
+    <td class="num"><input class="inl" data-f="a" type="number" min="0" step="1" value="${esc(r.a)}" style="width:100px"></td>
+    <td class="act"><button type="button" class="sm danger" data-qdel="${r.id}">Убрать</button></td></tr>`).join('');
+  qRows.forEach(updQ); updQTotals();
+}
+function updQ(r){
+  if (!qEl(r.id, '[data-c=name]')) return;
+  const has = r.code.trim() !== '', c = has ? findByCode(r.code) : null;
+  const nm = qEl(r.id, '[data-c=name]'), am = qEl(r.id, '[data-f=a]'), gi = qEl(r.id, '[data-f=g]');
+  nm.hidden = !has; gi.hidden = has;
+  nm.textContent = c ? c.name : 'не найден';
+  nm.style.color = has && !c ? 'var(--danger)' : '';
+  const sg = qEl(r.id, '[data-c=sug]');
+  if (sg){
+    const g = r.g.trim(), m = !has && g ? g.match(/^(\D+?)\s*(\d+)$/) : null;
+    const hits = m ? clients.filter(x => x.name.toLowerCase().startsWith(m[1].trim().toLowerCase()) && String(x.phone || '').replace(/\D/g, '').endsWith(m[2])).slice(0, 5) : [];
+    sg.innerHTML = hits.map(x => `<button type="button" data-qpick="${r.id}" data-code="${esc(x.code)}">${esc(x.code)} · ${esc(x.name)}${x.phone ? ' · ' + esc(x.phone) : ''}</button>`).join('') +
+      (!has && g ? '<div class="warn">Нет кода: срочно оповестить</div>' : '');
+  }
+  const bq = batches.find(x => x.id === openBatchId), ownCost = bq && bq.cost > 0 ? bq.cost : 0;
+  qEl(r.id, '[data-c=tar]').textContent = isOwnerC(c) ? 'себест.' : c ? money(tariffFor(c)).replace(' ₸', '') + (c.tariff > 0 ? '*' : '') : (has ? '—' : money(rate).replace(' ₸', ''));
+  if (!r.manual){ const t = isOwnerC(c) ? ownCost : c ? tariffFor(c) : (has ? 0 : rate); r.a = t ? (Math.round((+r.w || 0) * t) || '') : ''; am.value = r.a; }
+}
+function qFilled(){ return qRows.filter(r => r.code.trim() || +r.w > 0); }
+function updQTotals(){
+  const b = batches.find(x => x.id === openBatchId); if (!b) return;
+  const rows = qFilled(), w = r2(sum(rows, r => +r.w || 0));
+  const left = r2(batchInfo(b).rest - w);
+  const owners = new Set(rows.map(r => r.code.trim() ? 'c:' + norm(r.code) : 'g:' + r.g.trim().toLowerCase())).size;
+  $('qTotals').textContent = 'Строк: ' + rows.length + ' · клиентов: ' + owners + ' · ' + kg(w) + ' кг · посылок: ' + sum(rows, r => Math.round(+r.p) || 0) + ' · сумма: ' + money(sum(rows, r => +r.a || 0)) + ' · останется нераспределённым: ' + kg(left) + ' кг';
+  $('qTotals').style.color = left < -0.005 ? 'var(--danger)' : '';
+}
+$('qBody').addEventListener('input', e => {
+  const f = e.target.dataset.f, tr = e.target.closest('tr[data-q]'); if (!f || !tr) return;
+  const r = qRows.find(x => x.id === tr.dataset.q); if (!r) return;
+  if (f === 'code'){ r.code = e.target.value; r.manual = false; }
+  else if (f === 'g') r.g = e.target.value;
+  else if (f === 'w') r.w = e.target.value;
+  else if (f === 'p') r.p = e.target.value;
+  else if (f === 'a'){ r.a = e.target.value; r.manual = e.target.value !== ''; }
+  updQ(r); updQTotals();
+});
+$('qBody').addEventListener('click', e => {
+  const pk = e.target.closest('[data-qpick]');
+  if (pk){ const r = qRows.find(x => x.id === pk.dataset.qpick); if (r){ r.code = pk.dataset.code; r.g = ''; r.manual = false; renderQuick(); } return; }
+  const b = e.target.closest('[data-qdel]'); if (!b) return;
+  qRows = qRows.filter(x => x.id !== b.dataset.qdel);
+  if (!qRows.length) qRows = [newQ()];
+  renderQuick();
+});
+$('qAdd').onclick = () => {
+  qRows.push(newQ()); renderQuick();
+  const last = document.querySelector('#qBody tr:last-child [data-f=code]'); if (last) last.focus();
+};
+async function putShips(list){
+  if (db) return cloudWrite(async () => { for (const x of list) await db.collection(SCOL).doc(x.id).set(strip(x)); });
+  shipments = shipments.filter(x => !list.some(y => y.id === x.id)).concat(list); cache(); return true;
+}
+$('qSave').onclick = async () => {
+  const b = batches.find(x => x.id === openBatchId); if (!b) return;
+  const msg = $('bsMsg'), rows = qFilled();
+  const bad = t => { msg.textContent = t; msg.className = 'msg bad'; };
+  if (!rows.length){ bad('Добавьте хотя бы одну строку с весом'); return; }
+  const out = [];
+  for (let n = 0; n < qRows.length; n++){
+    const r = qRows[n]; if (!(r.code.trim() || +r.w > 0)) continue;
+    const c = r.code.trim() ? findByCode(r.code) : null;
+    if (r.code.trim() && !c){ bad('Строка ' + (n + 1) + ': клиент «' + r.code.trim() + '» не найден'); return; }
+    const w = +r.w, p = Math.round(+r.p), a = Math.round(+r.a || 0), gname = r.g.trim();
+    if (!c && !gname){ bad('Строка ' + (n + 1) + ': укажите код клиента или имя'); return; }
+    if (!(w > 0)){ bad('Строка ' + (n + 1) + ': укажите вес'); return; }
+    if (!(p >= 1)){ bad('Строка ' + (n + 1) + ': посылок должно быть не меньше 1'); return; }
+    if (!(a >= 0)){ bad('Строка ' + (n + 1) + ': укажите сумму'); return; }
+    out.push({id: uid(), clientId: c ? c.id : '', ...(c ? {} : {guest: gname}), batchId: b.id, date: b.date, weight: w, parcels: p, amount: a, status: 'wait', created: Date.now() + n});
+  }
+  msg.textContent = '';
+  const w = r2(sum(out, x => x.weight)), left = r2(batchInfo(b).rest - w);
+  const text = 'Партия: ' + b.number + '\nСтрок: ' + out.length + '\nКлиентов: ' + new Set(out.filter(x => x.clientId).map(x => x.clientId)).size + '\nВес: ' + kg(w) + ' кг\nПосылок: ' + sum(out, x => x.parcels) + '\nСумма к оплате: ' + money(sum(out, x => x.amount)) + (out.some(x => !x.clientId) ? '\nБез кода (попадут в список «Ждут кода»): ' + out.filter(x => !x.clientId).length : '') + (left < -0.005 ? '\n\nВнимание: вес больше остатка партии на ' + kg(-left) + ' кг' : '');
+  if (!await ok1('Добавить посылки в партию', text)) return;
+  if (await putShips(out)){
+    qRows = [newQ(), newQ(), newQ()]; renderQuick();
+    msg.textContent = 'Добавлено посылок: ' + out.length; msg.className = 'msg ok';
+  }
+  renderAll();
+};
+
+$('bShips').addEventListener('click', async e => {
+  const btn = e.target.closest('button'); if (!btn) return;
+  const b = batches.find(x => x.id === openBatchId); if (!b) return;
+  if (btn.dataset.assign){
+    const s = shipments.find(x => x.id === btn.dataset.assign); if (!s) return;
+    const inp = document.querySelector('#bShips [data-aci="' + btn.dataset.assign + '"]');
+    const c = inp && inp.value.trim() ? findByCode(inp.value) : null;
+    if (!c){ uiAlert('Введите существующий код клиента.'); return; }
+    const a = Math.round(s.weight * tariffFor(c));
+    if (!await ok1('Привязать посылку к клиенту ' + c.code, 'Имя: ' + c.name + '\nПартия: ' + b.number + '\nВес: ' + kg(s.weight) + ' кг\nПосылок: ' + s.parcels + '\nСумма по тарифу ' + money(tariffFor(c)) + '/кг: ' + money(a))) return;
+    await putShip({...s, clientId: c.id, guest: undefined, amount: a});
+    renderAll();
+  }
+  if (btn.dataset.bdel){
+    const s = shipments.find(x => x.id === btn.dataset.bdel); if (!s) return;
+    const c = clientOf(s);
+    if (!await confirm2('Удалить посылку из партии ' + b.number, 'Клиент: ' + (c ? c.code + ' ' + c.name : 'без владельца') + '\nВес: ' + kg(s.weight) + ' кг\nПосылок: ' + s.parcels + '\nСумма: ' + money(s.amount) + '\n\nДействие нельзя отменить.')) return;
+    await removeShip(s.id);
+    renderAll();
+  }
+});
+
+$('batchEdit').onsubmit = async e => {
+  e.preventDefault();
+  const b = batches.find(x => x.id === openBatchId); if (!b) return;
+  const d = $('beDate').value, w = +$('beWeight').value, number = $('beNumber').value.trim(), cost = Math.max(0, Math.round(+$('beCost').value || 0));
+  if (!d || !number || !(w > 0)) return;
+  if (!await ok1('Изменить партию ' + b.number, 'Дата: ' + fmtDay(b.date) + ' → ' + fmtDay(d) + '\nНомер: ' + b.number + ' → ' + number + '\nОбщий вес: ' + kg(b.totalWeight) + ' → ' + kg(w) + ' кг\nСебестоимость: ' + (b.cost ? money(b.cost) : '—') + ' → ' + (cost ? money(cost) : '—'))) return;
+  await putBatch({...b, date: d, number, totalWeight: w, cost});
+  renderAll();
+};
+$('beDel').onclick = async () => {
+  const b = batches.find(x => x.id === openBatchId); if (!b) return;
+  const n = shipments.filter(s => s.batchId === b.id).length;
+  if (!await confirm2('Удалить партию ' + b.number, 'Дата: ' + fmtDay(b.date) + '\nВес: ' + kg(b.totalWeight) + ' кг' + (n ? '\nВместе с партией удалятся её посылки: ' + n : '') + '\n\nДействие нельзя отменить.')) return;
+  const id = b.id; closeBatch();
+  await removeBatch(id);
+  renderAll();
+};
+
+// ---- Посылки (общая таблица) ----
+function renderParcels(){
+  if (tab !== 'parcels') return;
+  const fb = $('pfBatch'), v = fb.value;
+  fb.innerHTML = '<option value="">Все партии</option><option value="-">Без партии</option>' +
+    batches.slice().sort((a, b) => b.date.localeCompare(a.date)).map(b => `<option value="${esc(b.id)}">${fmtDay(b.date)} · ${esc(b.number)}</option>`).join('');
+  fb.value = v;
+  const q = $('pfSearch').value.trim().toLowerCase(), st = $('pfStatus').value, bf = fb.value;
+  const list = shipments.filter(s => {
+    if (st === 'wait' && (s.status === 'issued' || !s.clientId)) return false;
+    if (st === 'issued' && s.status !== 'issued') return false;
+    if (st === 'nobody' && s.clientId) return false;
+    if (bf === '-' && s.batchId) return false;
+    if (bf && bf !== '-' && s.batchId !== bf) return false;
+    if (q){
+      const c = clientOf(s), b = batchOf(s);
+      if (![s.clientId, s.guest, c && c.name, c && c.phone, b && b.number].join(' ').toLowerCase().includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0));
+  $('pBody').innerHTML = list.length ? list.map(s => {
+    const c = clientOf(s), b = batchOf(s);
+    const status = !s.clientId ? '<span class="badge late">Нет кода: оповестить</span>' : s.status === 'issued' ? `<span class="badge done">Выдано ${fmtDay(s.issuedDate)}</span>` : '<span class="badge wait">Ждёт выдачи</span>';
+    const attr = s.clientId ? `data-open="${esc(s.clientId)}"` : (s.batchId ? `data-bopen="${esc(s.batchId)}"` : '');
+    return `<tr class="${attr ? 'click' : ''}" ${attr}><td>${fmtDay(s.date)}</td><td>${b ? esc(b.number) : '—'}</td><td class="code">${esc(s.clientId)}</td><td>${esc(c ? c.name : (s.clientId ? '' : guestName(s)))}</td><td class="num">${kg(s.weight)}</td><td class="num">${s.parcels}</td><td class="num">${money(amt(s))}</td><td>${status}</td></tr>`;
+  }).join('') : '<tr><td colspan="8" class="empty">Посылок не найдено</td></tr>';
+  $('pTotals').textContent = 'Показано: ' + list.length + ' из ' + shipments.length + ' · ' + kg(sum(list, s => s.weight)) + ' кг · ' + sum(list, s => s.parcels) + ' пос. · ' + money(sum(list, amt));
+}
+['pfSearch', 'pfBatch', 'pfStatus'].forEach(id => $(id).addEventListener('input', renderParcels));
+
+// ---- Списки ----
+function prevMonthKey(){
+  let [y, m] = today().split('-').map(Number);
+  m--; if (m === 0){ m = 12; y--; }
+  return y + '-' + String(m).padStart(2, '0');
+}
+function renderLists(){
+  if (tab !== 'lists') return;
+  const key = prevMonthKey();
+  $('vipTitle').textContent = 'Удобные клиенты: от ' + VIP_KG + ' кг за ' + mName(key);
+  const w = {};
+  for (const s of shipments) if (s.clientId && s.date.slice(0, 7) === key) w[s.clientId] = (w[s.clientId] || 0) + (s.weight || 0);
+  const vip = clients.map(c => ({c, w: r2(w[c.id] || 0)})).filter(x => x.w >= VIP_KG).sort((a, b) => b.w - a.w);
+  $('vipBody').innerHTML = vip.length ? vip.map(x => `<tr><td class="code">${esc(x.c.code)}${rb('50+', 'violet')}</td><td>${esc(x.c.name)}</td><td>${esc(x.c.phone)}</td><td class="num">${kg(x.w)}</td><td class="num">${money(tariffFor(x.c))}${x.c.tariff > 0 ? ' <span class="badge amber">индивид.</span>' : ''}</td><td class="act"><button class="sm" data-settar="${esc(x.c.id)}">${x.c.tariff > 0 ? 'Изменить тариф' : 'Назначить тариф'}</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty">В прошлом месяце никто не заказал ' + VIP_KG + ' кг и больше</td></tr>';
+  const tar = clients.filter(c => c.tariff > 0).sort((a, b) => codeNum(a.code) - codeNum(b.code));
+  $('tarBody').innerHTML = tar.length ? tar.map(c => `<tr><td class="code">${esc(c.code)}</td><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td class="num">${money(c.tariff)}</td><td class="num">${money(rate)}</td><td class="act"><button class="sm" data-settar="${esc(c.id)}">Изменить</button> <button class="sm danger" data-deltar="${esc(c.id)}">Убрать</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty">Индивидуальных тарифов пока нет</td></tr>';
+}
+function prefillTariff(id){
+  const c = clients.find(x => x.id === id); if (!c) return;
+  $('tCode').value = c.code; $('tVal').value = c.tariff > 0 ? c.tariff : ''; $('tMsg').textContent = ''; $('tVal').focus();
+  $('tarForm').scrollIntoView({behavior: 'smooth', block: 'center'});
+}
+$('tarForm').onsubmit = async e => {
+  e.preventDefault();
+  const c = findByCode($('tCode').value), v = Math.round(+$('tVal').value);
+  if (!c){ $('tMsg').textContent = 'Клиент с таким кодом не найден'; $('tMsg').className = 'msg bad'; return; }
+  if (!(v > 0)){ $('tMsg').textContent = 'Укажите тариф больше нуля'; $('tMsg').className = 'msg bad'; return; }
+  if (!await confirm2('Назначить индивидуальный тариф', 'Клиент: ' + c.code + ' ' + c.name + '\nБыло: ' + money(tariffFor(c)) + '/кг' + (c.tariff > 0 ? ' (индивидуальный)' : ' (базовый)') + '\nСтанет: ' + money(v) + '/кг\n\nУже внесённые посылки не пересчитываются.')) return;
+  if (await setTariff(c.id, v)){ $('tCode').value = ''; $('tVal').value = ''; $('tMsg').textContent = 'Тариф сохранён'; $('tMsg').className = 'msg ok'; }
+  renderAll();
+};
+$('pageLists').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.settar) prefillTariff(b.dataset.settar);
+  if (b.dataset.deltar){
+    const c = clients.find(x => x.id === b.dataset.deltar); if (!c) return;
+    if (!await confirm2('Убрать индивидуальный тариф', 'Клиент: ' + c.code + ' ' + c.name + '\nСейчас: ' + money(c.tariff) + '/кг\nСтанет базовый: ' + money(rate) + '/кг\n\nУже внесённые посылки не пересчитываются.')) return;
+    await setTariff(c.id, null);
+    renderAll();
+  }
+});
+
+// ---- Аналитика ----
+// ---- Финансы ----
+const FIN = {mode: 'month', sel: 5};
+const MON = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const mondayOf = ds => { const d = new Date(ds + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+const finKey = ds => FIN.mode === 'month' ? ds.slice(0, 7) : mondayOf(ds);
+function finBuckets(){
+  const t = today(), out = [];
+  for (let i = 5; i >= 0; i--){
+    if (FIN.mode === 'month'){ const d = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1 - i, 1)); const k = d.toISOString().slice(0, 7); out.push({k, label: MON[d.getUTCMonth()] + ' ' + String(d.getUTCFullYear()).slice(2), weeks: new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate() / 7}); }
+    else { const d = new Date(mondayOf(t) + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 7 * i); const k = d.toISOString().slice(0, 10); out.push({k, label: fmtDay(k).slice(0, 5), weeks: 1}); }
+  }
+  return out;
+}
+const thou = v => (v / 1000).toLocaleString('ru-RU', {maximumFractionDigits: 1});
+function finData(){
+  const bk = finBuckets();
+  const issued = shipments.filter(s => s.clientId && s.status === 'issued' && s.issuedDate);
+  bk.forEach(b => {
+    b.rev = sum(issued.filter(s => finKey(s.issuedDate) === b.k), amt);
+    b.bs = batches.filter(x => finKey(x.date) === b.k);
+    b.exp = sum(b.bs, x => x.cost > 0 ? x.totalWeight * x.cost : 0);
+    b.kg = sum(b.bs, x => x.totalWeight);
+  });
+  return bk;
+}
+function renderFinance(){
+  if (tab !== 'finance') return;
+  if (document.activeElement !== $('taxRate')) $('taxRate').value = taxRate;
+  document.querySelectorAll('#finSeg button').forEach(b => b.classList.toggle('on', b.dataset.p === FIN.mode));
+  const bk = finData(), cur = bk[FIN.sel] || bk[5];
+  $('finPeriod').textContent = FIN.mode === 'month' ? 'Период: ' + cur.label : 'Неделя с ' + fmtDay(cur.k);
+  const tax = cur.rev * taxRate / 100, net = cur.rev - cur.exp - tax;
+  const cumRev = sum(shipments.filter(x => x.clientId && x.status === 'issued' && x.issuedDate && finKey(x.issuedDate) <= cur.k), amt);
+  const cumExp = sum(batches.filter(x => finKey(x.date) <= cur.k), x => x.cost > 0 ? x.totalWeight * x.cost : 0);
+  const cum = cumRev - cumExp - cumRev * taxRate / 100;
+  $('finKpi').innerHTML = stat('Выручка', money(cur.rev), 'по дате выдачи') + stat('Расходы', money(cur.exp), 'себестоимость партий') + stat('Налог', money(tax), taxRate + '% от выручки') + stat('Чистая прибыль', money(net), 'выручка − расходы − налог', net < 0, true, ICO_COIN) + stat('Итого с начала', money(cum), 'нарастающим итогом, после налога', cum < 0);
+  // график
+  const W = 640, H = 270, L = 46, B = 34, T = 22, gw = (W - L - 10) / 6;
+  const max = Math.max(1000, ...bk.map(b => Math.max(b.rev, b.exp))), step = Math.pow(10, Math.floor(Math.log10(max))) / 2, top = Math.ceil(max / step) * step;
+  const y = v => T + (H - T - B) * (1 - v / top);
+  let g = '';
+  for (let i = 0; i <= 4; i++){ const v = top * i / 4, yy = y(v); g += `<line x1="${L}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--line)" stroke-width="1"/><text x="${L - 8}" y="${yy + 4}" text-anchor="end" font-size="12" fill="var(--muted)">${thou(v)}</text>`; }
+  bk.forEach((b, i) => {
+    const x0 = L + gw * i + gw / 2 - 31, on = i === (FIN.sel > 5 ? 5 : FIN.sel);
+    g += `<g class="fbar" data-i="${i}" tabindex="0" role="button" aria-label="${esc(b.label)}: выручка ${thou(b.rev)} тыс., расходы ${thou(b.exp)} тыс." style="cursor:pointer">`
+      + `<rect x="${L + gw * i + 2}" y="${T - 8}" width="${gw - 4}" height="${H - T - B + 8}" rx="8" fill="${on ? 'var(--primary-tint)' : 'transparent'}"/>`
+      + `<rect x="${x0}" y="${y(b.rev)}" width="28" height="${Math.max(0, y(0) - y(b.rev))}" rx="4" fill="#4F8A76"/>`
+      + `<rect x="${x0 + 34}" y="${y(b.exp)}" width="28" height="${Math.max(0, y(0) - y(b.exp))}" rx="4" fill="#C98A5E"/>`
+      + (b.rev > 0 ? `<text x="${x0 + 14}" y="${y(b.rev) - 5}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink-2)">${thou(b.rev)}</text>` : '')
+      + (b.exp > 0 ? `<text x="${x0 + 48}" y="${y(b.exp) - 5}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink-2)">${thou(b.exp)}</text>` : '')
+      + `<text x="${L + gw * i + gw / 2}" y="${H - 12}" text-anchor="middle" font-size="12" font-weight="${on ? 700 : 500}" fill="${on ? 'var(--primary-ink)' : 'var(--muted)'}">${esc(b.label)}</text></g>`;
+  });
+  $('finChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Выручка и расходы за 6 периодов" style="max-width:760px;display:block">${g}</svg>`;
+  // партии и вес
+  const n = cur.bs.length, profit = cur.rev - cur.exp;
+  const facts = [['Партий за период', String(n)], ['Средний вес партии', n ? kg(cur.kg / n) + ' кг' : '—'], ['Средний вес в неделю', kg(cur.kg / cur.weeks) + ' кг'], ['Прибыль на партию', n ? money(profit / n) : '—'], ['Итоговый вес', kg(cur.kg) + ' кг']];
+  $('finFacts').innerHTML = facts.map(f => `<div><span>${f[0]}</span><b>${f[1]}</b></div>`).join('');
+  // таблица
+  const rows = cur.bs.slice().sort((a, b) => b.date.localeCompare(a.date));
+  let noCost = 0;
+  $('finBody').innerHTML = rows.length ? rows.map(b => {
+    const rev = sum(shipments.filter(s => s.batchId === b.id && s.clientId && s.status === 'issued'), amt), has = b.cost > 0, exp = has ? b.totalWeight * b.cost : 0;
+    if (!has) noCost++;
+    const pr = rev - exp;
+    return `<tr><td>№${esc(b.number)} · ${fmtDay(b.date)}</td><td class="num">${kg(b.totalWeight)}</td><td class="num">${money(rev)}</td><td class="num">${has ? money(exp) : '—'}</td><td class="num">${has ? money(pr) : '—'}</td><td class="num">${has && rev > 0 ? (pr / rev * 100).toLocaleString('ru-RU', {maximumFractionDigits: 1}) + ' %' : '—'}</td></tr>`;
+  }).join('') : '<tr><td colspan="6" class="empty">В этом периоде партий нет</td></tr>';
+  $('finNote').textContent = noCost ? 'У партий без себестоимости расходы и прибыль не считаются: ' + noCost : '';
+}
+$('finSeg').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (!b) return; FIN.mode = b.dataset.p; FIN.sel = 5; renderFinance(); });
+$('finChart').addEventListener('click', e => { const g = e.target.closest('.fbar'); if (g){ FIN.sel = +g.dataset.i; renderFinance(); } });
+$('finChart').addEventListener('keydown', e => { const g = e.target.closest && e.target.closest('.fbar'); if (g && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); FIN.sel = +g.dataset.i; renderFinance(); const n = $('finChart').querySelector(`.fbar[data-i="${FIN.sel}"]`); if (n) n.focus(); } });
+$('taxRate').addEventListener('change', async () => {
+  const v = Math.min(100, Math.max(0, Math.round((+$('taxRate').value || 0) * 100) / 100));
+  if (v === taxRate){ $('taxRate').value = taxRate; return; }
+  if (db){ if (await saveSettings({taxRate: v})) taxRate = v; } else { taxRate = v; cache(); }
+  $('taxRate').value = taxRate; renderFinance();
+});
+
+function renderStats(){
+  if (tab !== 'stats') return;
+  $('lateDays').textContent = LATE_DAYS;
+  const owned = shipments.filter(s => s.clientId), nobody = shipments.filter(s => !s.clientId);
+  const all = summary(owned);
+  const first = owned.reduce((m, x) => !m || x.date < m ? x.date : m, null);
+  const months = monthsSpan(first);
+  const allParcels = sum(owned, s => s.parcels);
+  const byClient = clients.map(c => {
+    const l = shipsOf(c.id); const s = summary(l);
+    const f = l.reduce((m, x) => !m || x.date < m ? x.date : m, null);
+    return {c, l, s, m: monthsSpan(f)};
+  });
+  const WL = waitLists(), lateList = WL.late.sort((a, b) => a.s.oldest.localeCompare(b.s.oldest)), soonList = WL.soon.sort((a, b) => a.s.oldest.localeCompare(b.s.oldest));
+  $('statCards').innerHTML =
+    stat('Осталось выдать', money(all.waitSum), all.waitP + ' пос. · ' + kg(all.waitKg) + ' кг', false, true) +
+    stat('Забрали на сумму', money(all.doneSum), 'посылок: ' + all.doneP) +
+    stat('Всего пришло', money(all.total), allParcels + ' пос. · ' + kg(all.kgTotal) + ' кг') +
+    stat('В среднем приходит за месяц', money(all.total / months), Math.round(allParcels / months) + ' пос. · ' + kg(all.kgTotal / months) + ' кг') +
+    stat('Долго не забирают', lateList.length + ' клиентов', money(sum(lateList, x => x.s.waitSum))) +
+    stat('Скоро станут долгими', soonList.length + ' клиентов', money(sum(soonList, x => x.s.waitSum))) +
+    stat('Ждут кода', sum(nobody, s => s.parcels) + ' пос.', kg(sum(nobody, s => s.weight)) + ' кг · клиентов: ' + guestGroups().length);
+  $('soonBody').innerHTML = soonList.length ? soonList.map(x => `<tr class="click" data-open="${esc(x.c.id)}"><td class="code">${esc(x.c.code)}</td><td>${esc(x.c.name)}</td><td>${esc(x.c.phone)}</td><td class="num">${x.s.waitP}</td><td class="num">${kg(x.s.waitKg)}</td><td class="num">${money(x.s.waitSum)}</td><td class="num"><span class="badge wait">${x.d}</span></td><td class="num">${LATE_DAYS + 1 - x.d}</td><td class="act"><button class="sm" data-remind="${esc(x.c.id)}">Текст</button><button class="sm" data-wa="${esc(x.c.id)}">WhatsApp</button></td></tr>`).join('') : '<tr><td colspan="9" class="empty">Таких клиентов нет</td></tr>';
+  $('lateBody').innerHTML = lateList.length ? lateList.map(x => `<tr class="click" data-open="${esc(x.c.id)}"><td class="code">${esc(x.c.code)}${rb('14+')}</td><td>${esc(x.c.name)}</td><td>${esc(x.c.phone)}</td><td class="num">${x.s.waitP}</td><td class="num">${kg(x.s.waitKg)}</td><td class="num">${money(x.s.waitSum)}</td><td class="num"><span class="badge late">${daysSince(x.s.oldest)}</span></td><td class="act"><button class="sm" data-remind="${esc(x.c.id)}">Текст</button><button class="sm" data-wa="${esc(x.c.id)}">WhatsApp</button></td></tr>`).join('') : '<tr><td colspan="8" class="empty">Таких клиентов нет</td></tr>';
+  const avg = byClient.filter(x => x.l.length).sort((a, b) => b.s.total / b.m - a.s.total / a.m);
+  $('avgBody').innerHTML = avg.length ? avg.map(x => `<tr class="click" data-open="${esc(x.c.id)}"><td class="code">${esc(x.c.code)}</td><td>${esc(x.c.name)}</td><td class="num">${x.l.filter(s => !s.splitFrom).length}</td><td class="num">${kg(x.s.kgTotal / x.m)}</td><td class="num">${money(x.s.total / x.m)}</td><td class="num">${money(x.s.doneSum)}</td><td class="num">${money(x.s.waitSum)}</td></tr>`).join('') : '<tr><td colspan="7" class="empty">Приходов пока нет</td></tr>';
+  const byMonth = {};
+  for (const s of shipments){
+    const k = s.date.slice(0, 7);
+    const m = byMonth[k] || (byMonth[k] = {n: 0, p: 0, w: 0, a: 0});
+    if (!s.splitFrom) m.n++; m.p += s.parcels || 0; m.w += s.weight || 0; m.a += amt(s);
+  }
+  const keys = Object.keys(byMonth).sort().reverse();
+  $('monthBody').innerHTML = keys.length ? keys.map(k => `<tr><td>${mName(k)}</td><td class="num">${byMonth[k].n}</td><td class="num">${byMonth[k].p}</td><td class="num">${kg(byMonth[k].w)}</td><td class="num">${money(byMonth[k].a)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">Приходов пока нет</td></tr>';
+}
+
+// Переходы по строкам таблиц
+
+// ---- Напоминание клиенту ----
+const REM_DEF = 'Здравствуйте, {имя}!\nВаш заказ ждёт выдачи уже {дней} дн.: {посылок} пос., {кг} кг, к оплате {сумма}.\nРежим работы: {режим}\nГрафик работы: {график}\nПодскажите, когда сможете забрать?';
+let remTpl = REM_DEF;
+try { const t = localStorage.getItem('cargo_crm_remind'); if (t) remTpl = t; } catch(e){}
+function remindText(c){
+  const s = summary(shipsOf(c.id)), d = s.oldest ? daysSince(s.oldest) : 0;
+  const v = {'имя': c.name, 'код': c.code, 'дней': d, 'посылок': s.waitP, 'кг': kg(s.waitKg), 'сумма': money(s.waitSum), 'режим': post.hours.trim(), 'график': post.days.trim()};
+  return remTpl.replace(/\{([^{}]+)\}/g, (m, k) => k in v ? v[k] : m).split('\n').filter((l, i, arr) => l.trim() || (i > 0 && arr[i - 1].trim() && i < arr.length - 1)).filter(l => !/:\s*$/.test(l.trim()) || !/(Режим|График)/.test(l)).join('\n');
+}
+$('remTpl').value = remTpl;
+$('remTpl').addEventListener('input', () => { remTpl = $('remTpl').value; try { localStorage.setItem('cargo_crm_remind', remTpl); } catch(e){} pushTexts(); $('remMsg').textContent = 'Сохранено'; });
+$('remReset').onclick = () => { remTpl = REM_DEF; $('remTpl').value = REM_DEF; try { localStorage.removeItem('cargo_crm_remind'); } catch(e){} pushTexts(); $('remMsg').textContent = 'Текст по умолчанию'; };
+['lateBody', 'soonBody'].forEach(id => $(id).addEventListener('click', async e => {
+  const t = e.target.closest('[data-remind],[data-wa]'); if (!t) return;
+  e.stopImmediatePropagation();
+  const c = clients.find(x => x.id === (t.dataset.remind || t.dataset.wa)); if (!c) return;
+  const txt = remindText(c);
+  if (t.dataset.wa){
+    const ph = String(c.phone || '').replace(/\D/g, '');
+    if (ph.length >= 10) window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+    else uiAlert('У клиента нет номера телефона. Нажмите «Текст», чтобы скопировать сообщение.');
+    return;
+  }
+  let ok = false;
+  try { await navigator.clipboard.writeText(txt); ok = true; } catch(x){}
+  if (ok){ const o = t.textContent; t.textContent = 'Скопировано'; setTimeout(() => { t.textContent = o; }, 1500); }
+  else dialog({title: 'Текст сообщения', text: txt, yes: 'OK', no: null});
+}));
+
+['lateBody', 'soonBody', 'avgBody', 'pBody', 'bBody'].forEach(id => $(id).addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-open], tr[data-bopen]'); if (!tr) return;
+  if (tr.dataset.open) openCard(tr.dataset.open); else openBatch(tr.dataset.bopen);
+}));
+
+const TABS = {clients: 'pageClients', batches: 'pageBatches', parcels: 'pageParcels', lists: 'pageLists', finance: 'pageFinance', stats: 'pageStats'};
+const TAB_BTN = {clients: 'tabClients', batches: 'tabBatches', parcels: 'tabParcels', lists: 'tabLists', finance: 'tabFinance', stats: 'tabStats'};
+function showTab(name){
+  tab = name; for (const k in TAB_BTN) $(TAB_BTN[k]).setAttribute('aria-current', k === name ? 'page' : 'false'); $('pageTitle').textContent = {clients: 'Клиенты', batches: 'Партии', parcels: 'Посылки', lists: 'Списки и тарифы', finance: 'Финансы', stats: 'Аналитика'}[name];
+  for (const k in TABS){ $(TABS[k]).hidden = k !== name; $(TAB_BTN[k]).classList.toggle('on', k === name); }
+  renderAll();
+}
+for (const k in TAB_BTN) $(TAB_BTN[k]).onclick = () => showTab(k);
+
+// Список кодов для подсказок и список партий в форме посылки
+function renderLookups(){
+  $('codes').innerHTML = clients.slice().sort((a, b) => codeNum(a.code) - codeNum(b.code)).map(c => `<option value="${esc(c.code)}">${esc(c.name)}</option>`).join('');
+  const sel = $('sBatch'), v = sel.value;
+  sel.innerHTML = '<option value="">Без партии</option>' + batches.slice().sort((a, b) => b.date.localeCompare(a.date)).map(b => `<option value="${esc(b.id)}">${fmtDay(b.date)} · ${esc(b.number)}</option>`).join('');
+  sel.value = v;
+}
+const rb = (t, c) => '<span class="rb' + (c ? ' ' + c : '') + '">' + t + '</span>';
+function vipIds(){
+  const key = prevMonthKey(), w = {};
+  for (const s of shipments) if (s.clientId && s.date.slice(0, 7) === key) w[s.clientId] = (w[s.clientId] || 0) + (s.weight || 0);
+  return new Set(Object.keys(w).filter(id => r2(w[id]) >= VIP_KG));
+}
+const SOON_DAYS = 3;
+function waitLists(){
+  const late = [], soon = [];
+  clients.forEach(c => {
+    if (isOwnerC(c)) return;
+    const s = summary(shipsOf(c.id)); if (!s.oldest) return;
+    const d = daysSince(s.oldest);
+    if (d > LATE_DAYS) late.push({c, s, d}); else if (d >= LATE_DAYS - SOON_DAYS) soon.push({c, s, d});
+  });
+  return {late, soon};
+}
+function updateTabCounts(){
+  const g = guestGroups().length, p = shipments.filter(s => s.clientId && s.status !== 'issued').length;
+  const wl = waitLists();
+  [['tcClients', g], ['tcParcels', p], ['tcStats', wl.late.length + wl.soon.length]].forEach(([id, n]) => { $(id).textContent = n; $(id).hidden = !n; });
+}
+function renderAll(){ updateTabCounts(); renderLookups(); render(); renderGuests(); renderCard(); renderBatchModal(); renderBatches(); renderParcels(); renderLists(); renderFinance(); renderStats(); }
+
+// ---- Экспорт ----
+async function saveFile(filename, blob){
+  let dl = null;
+  try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch(e){}
+  if (dl){
+    try { await dl.save({filename, data: blob}); } catch(e){ if (e && e.code !== 'cancelled' && e.code !== 'declined') uiAlert('Не удалось сохранить файл.'); }
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+}
+
+// ---- Экспорт партии в настоящий .xlsx (без библиотек) ----
+const CRC_T = (() => { const t = []; for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC_T[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipStore(files){
+  const enc = new TextEncoder(), parts = [], cd = []; let off = 0;
+  const d = new Date(), dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF, dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
+  files.forEach(f => {
+    const name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30)); [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, dt, 2], [12, dd, 2], [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, name.length, 2], [28, 0, 2]].forEach(([o, v, n]) => n === 4 ? lh.setUint32(o, v, true) : lh.setUint16(o, v, true));
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46)); [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, dt, 2], [14, dd, 2], [16, crc, 4], [20, data.length, 4], [24, data.length, 4], [28, name.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]].forEach(([o, v, n]) => n === 4 ? ch.setUint32(o, v, true) : ch.setUint16(o, v, true));
+    cd.push(new Uint8Array(ch.buffer), name);
+    off += 30 + name.length + data.length;
+  });
+  const cdLen = cd.reduce((a, x) => a + x.length, 0), end = new DataView(new ArrayBuffer(22));
+  [[0, 0x06054b50, 4], [8, files.length, 2], [10, files.length, 2], [12, cdLen, 4], [16, off, 4]].forEach(([o, v, n]) => n === 4 ? end.setUint32(o, v, true) : end.setUint16(o, v, true));
+  return new Blob([...parts, ...cd, new Uint8Array(end.buffer)], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const xmlEsc = v => String(v).replace(/[&<>"]/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+const XL_STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+ + '<numFmts count="2"><numFmt numFmtId="164" formatCode="0.0#"/><numFmt numFmtId="165" formatCode="#,##0&quot; ₸&quot;"/></numFmts>'
+ + '<fonts count="6"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF2B2620"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FF6F655A"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF6F655A"/><name val="Calibri"/></font></fonts>'
+ + '<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF3F6F63"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F6F3"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF5EAD0"/></patternFill></fill></fills>'
+ + '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFE1D6C4"/></left><right style="thin"><color rgb="FFE1D6C4"/></right><top style="thin"><color rgb="FFE1D6C4"/></top><bottom style="thin"><color rgb="FFE1D6C4"/></bottom><diagonal/></border></borders>'
+ + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+ + '<cellXfs count="14">'
+ + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+ + '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+ + '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+ + '<xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+ + '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+ + '<xf numFmtId="1" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+ + '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+ + '<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+ + '<xf numFmtId="0" fontId="4" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>'
+ + '<xf numFmtId="1" fontId="4" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>'
+ + '<xf numFmtId="164" fontId="4" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>'
+ + '<xf numFmtId="165" fontId="4" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>'
+ + '<xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>'
+ + '<xf numFmtId="0" fontId="5" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+ + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+function batchXlsx(b){
+  const i = batchInfo(b), m = new Map();
+  sortBatchRows(i.rows).forEach(s => {
+    const c = clientOf(s), key = s.clientId ? 'c:' + s.clientId : 'g:' + guestKey(s);
+    const g = m.get(key) || {code: s.clientId || '—', name: c ? c.name : guestName(s), owner: isOwnerC(c), special: !!(c && c.tariff > 0), guest: !s.clientId, p: 0, w: 0, a: 0, open: 0};
+    g.p += +s.parcels || 0; g.w += +s.weight || 0; g.a += amt(s); if (s.clientId && s.status !== 'issued') g.open++;
+    m.set(key, g);
+  });
+  const L = n => 'ABCDEFGH'[n];
+  const cell = (r, n, v, st) => v === null || v === '' ? `<c r="${L(n)}${r}" s="${st}"/>` : typeof v === 'number' ? `<c r="${L(n)}${r}" s="${st}"><v>${v}</v></c>` : v.f ? `<c r="${L(n)}${r}" s="${st}"><f>${v.f}</f><v>${v.v}</v></c>` : `<c r="${L(n)}${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+  const rowsXml = [];
+  const row = (r, cells, ht) => rowsXml.push(`<row r="${r}"${ht ? ` ht="${ht}" customHeight="1"` : ''}>${cells.join('')}</row>`);
+  row(1, [cell(1, 0, 'Партия №' + b.number + ' · ' + fmtDay(b.date), 1)], 24);
+  row(2, [cell(2, 0, 'Вес партии: ' + kg(b.totalWeight) + ' кг · Посылок: ' + i.parcels + ' · Клиентов: ' + i.clients, 2)]);
+  row(4, ['№', 'Код', 'Клиент', 'Посылок', 'Вес, кг', 'Тариф, ₸/кг', 'Сумма, ₸', 'Статус'].map((h, n) => cell(4, n, h, 3)), 30);
+  let r = 5, sumP = 0, sumW = 0, hasOwner = false;
+  [...m.values()].forEach((g, idx) => {
+    const t = g.st = g.guest ? 'Нет кода: оповестить' : g.open ? 'Ждёт выдачи' : 'Выдано';
+    const w = r2(g.w), tx = st => g.owner ? 12 : st;
+    hasOwner = hasOwner || g.owner;
+    row(r, [cell(r, 0, idx + 1, tx(5)), cell(r, 1, g.code, tx(4)), cell(r, 2, g.name + (g.owner ? ' (собственник)' : g.special ? ' (индивид. тариф)' : ''), tx(4)), cell(r, 3, g.p, tx(5)), cell(r, 4, w, tx(6)),
+      g.owner ? cell(r, 5, 'по себестоимости', 12) : cell(r, 5, w > 0 ? Math.round(g.a / w) : null, 7), g.owner ? cell(r, 6, '—', 12) : cell(r, 6, g.a, 7), cell(r, 7, t, tx(4))]);
+    sumP += g.p; sumW += w; r++;
+  });
+  const last = r - 1, firstRow = 5, totA = sum([...m.values()].filter(g => !g.owner), g => g.a);
+  row(r, [cell(r, 0, '', 8), cell(r, 1, '', 8), cell(r, 2, 'Итого', 8), cell(r, 3, {f: `SUM(D${firstRow}:D${last})`, v: sumP}, 9), cell(r, 4, {f: `SUM(E${firstRow}:E${last})`, v: r2(sumW)}, 10), cell(r, 5, '', 8), cell(r, 6, {f: `SUM(G${firstRow}:G${last})`, v: totA}, 11), cell(r, 7, '', 8)], 22);
+  if (hasOwner) row(r + 2, [cell(r + 2, 0, 'Собственник берёт товар по себестоимости, его сумма в расчёт не входит.', 13)]);
+  const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+    + '<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/>'
+    + '<cols><col min="1" max="1" width="5" customWidth="1"/><col min="2" max="2" width="12" customWidth="1"/><col min="3" max="3" width="34" customWidth="1"/><col min="4" max="4" width="10" customWidth="1"/><col min="5" max="5" width="11" customWidth="1"/><col min="6" max="6" width="17" customWidth="1"/><col min="7" max="7" width="16" customWidth="1"/><col min="8" max="8" width="22" customWidth="1"/></cols>'
+    + '<sheetData>' + rowsXml.join('') + '</sheetData><mergeCells count="2"><mergeCell ref="A1:H1"/><mergeCell ref="A2:H2"/></mergeCells>'
+    + '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>';
+  const name = ('Партия ' + b.number).replace(/[\[\]:*?\/\\]/g, '').slice(0, 31);
+  return zipStore([
+    {name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
+    {name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xmlEsc(name)}" sheetId="1" r:id="rId1"/></sheets></workbook>`},
+    {name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+    {name: 'xl/styles.xml', data: XL_STYLES},
+    {name: 'xl/worksheets/sheet1.xml', data: sheet}
+  ]);
+}
+$('cpXlsx').onclick = async () => {
+  const b = batches.find(x => x.id === openBatchId); if (!b) return;
+  const nm = ('Партия ' + b.number + ' ' + b.date).replace(/[^\p{L}\d ._-]/gu, '') + '.xlsx';
+  await saveFile(nm, batchXlsx(b));
+};
+
+// ---- Резервная копия ----
+$('bkSave').onclick = async () => {
+  const data = {app: 'cargo-crm', v: 1, saved: new Date().toISOString(), rate, taxRate, clients, shipments, batches};
+  await saveFile('cargo-backup-' + today() + '.json', new Blob([JSON.stringify(data)], {type: 'application/json'}));
+  $('bkInfo').textContent = 'Копия: клиентов ' + clients.length + ', посылок ' + shipments.length + ', партий ' + batches.length;
+};
+$('bkLoad').onclick = () => $('bkFile').click();
+$('bkFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let d;
+  try { d = JSON.parse(await f.text()); } catch(x){ return uiAlert('Файл не читается: это не копия Cargo CRM.'); }
+  const okArr = a => Array.isArray(a) && a.every(x => x && typeof x.id === 'string' && x.id);
+  if (!d || d.app !== 'cargo-crm' || !okArr(d.clients) || !okArr(d.shipments) || !okArr(d.batches)) return uiAlert('Файл не подходит: нет данных Cargo CRM или они повреждены.');
+  if (!await confirm2('Загрузить копию от ' + String(d.saved || '').slice(0, 10), 'Клиентов: ' + d.clients.length + '\nПосылок: ' + d.shipments.length + '\nПартий: ' + d.batches.length + '\n\nЗаписи с теми же кодами и номерами будут перезаписаны, остальные останутся.')) return;
+  const merge = (cur, inc) => { const m = new Map(cur.map(x => [x.id, x])); inc.forEach(x => m.set(x.id, x)); return [...m.values()]; };
+  if (db){
+    const ok = await cloudWrite(async () => {
+      for (const x of d.clients) await db.collection(COL).doc(x.id).set(strip(x));
+      for (const x of d.shipments) await db.collection(SCOL).doc(x.id).set(strip(x));
+      for (const x of d.batches) await db.collection(BCOL).doc(x.id).set(strip(x));
+    });
+    if (!ok) return;
+  } else { clients = merge(clients, d.clients); shipments = merge(shipments, d.shipments); batches = merge(batches, d.batches); cache(); }
+  renderAll();
+  $('bkInfo').textContent = 'Загружено: клиентов ' + d.clients.length + ', посылок ' + d.shipments.length + ', партий ' + d.batches.length;
+};
+
+$('exportBtn').onclick = () => {
+  if (!clients.length) { uiAlert('Нет данных для экспорта.'); return; }
+  const rows = visible().map(c => { const s = summary(shipsOf(c.id)); return {'Код': c.code, 'Имя': c.name, 'Телефон': c.phone || '', 'Город': c.city, 'Индивид. тариф, ₸/кг': c.tariff > 0 ? c.tariff : '', 'К выдаче, посылок': s.waitP, 'Осталось оплатить, ₸': s.dueSum, 'Забрал на сумму, ₸': s.doneSum, 'Добавлен': fmtDate(c.created)}; });
+  const name = id => (clients.find(c => c.id === id) || {}).name || '';
+  const bnum = id => (batches.find(b => b.id === id) || {}).number || '';
+  const srows = shipments.slice().sort((a, b) => b.date.localeCompare(a.date)).map(s => ({'Дата прихода': fmtDay(s.date), 'Партия': bnum(s.batchId), 'Код': s.clientId, 'Имя': name(s.clientId) || s.guest || '', 'Вес, кг': s.weight, 'Посылок': s.parcels, 'Сумма, ₸': s.clientId ? amt(s) : s.amount, 'Оплачено, ₸': s.clientId ? paidOf(s) : '', 'Статус': !s.clientId ? 'Ждёт кода' : s.status === 'issued' ? 'Выдано' : 'Ждёт', 'Дата выдачи': fmtDay(s.issuedDate)}));
+  const brows = batches.slice().sort((a, b) => b.date.localeCompare(a.date)).map(b => { const i = batchInfo(b); return {'Дата': fmtDay(b.date), '№ партии': b.number, 'Вес партии, кг': b.totalWeight, 'Распределено, кг': i.kgAll, 'Не учтено, кг': i.rest, 'Без владельца, кг': i.unKg, 'Клиентов': i.clients, 'Посылок': i.parcels, 'Базовый тариф, ₸/кг': b.rate, 'Должно выйти, ₸': Math.round(i.theory), 'Начислено, ₸': Math.round(i.actual), 'Недобор, ₸': Math.round(i.diff), 'Себестоимость, ₸/кг': b.cost || '', 'Прибыль теор., ₸': i.cost == null ? '' : Math.round(i.profitTheory), 'Прибыль факт., ₸': i.cost == null ? '' : Math.round(i.profitActual)}; });
+  const fname = 'cargo-clients-' + new Date().toISOString().slice(0, 10);
+  if (window.XLSX){
+    const wb = XLSX.utils.book_new();
+    const add = (data, title, widths) => { const ws = XLSX.utils.json_to_sheet(data); ws['!cols'] = widths.map(wch => ({wch})); XLSX.utils.book_append_sheet(wb, ws, title); };
+    add(rows, 'Клиенты', [12, 28, 18, 14, 18, 18, 20, 20, 12]);
+    if (brows.length) add(brows, 'Партии', [12, 12, 14, 16, 14, 16, 10, 18, 16, 14, 12, 18, 16, 16]);
+    if (srows.length) add(srows, 'Посылки', [14, 12, 12, 28, 10, 10, 12, 14, 14]);
+    const buf = XLSX.write(wb, {type: 'array', bookType: 'xlsx'});
+    saveFile(fname + '.xlsx', new Blob([buf], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  } else {
+    // Нет интернета: сохраняем CSV, Excel его тоже откроет
+    const head = Object.keys(rows[0]);
+    const csv = [head, ...rows.map(r => head.map(h => r[h]))]
+      .map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+    saveFile(fname + '.csv', new Blob(['﻿' + csv], {type: 'text/csv;charset=utf-8'}));
+  }
+};
+
+const THEMES = {light: 1, dark: 1, system: 1};
+let theme = 'light';
+try { const t = localStorage.getItem('cargo_crm_theme2'); if (THEMES[t]) theme = t; } catch(e){}
+const mqDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function applyTheme(){
+  const eff = theme === 'system' ? (mqDark && mqDark.matches ? 'dark' : 'light') : theme;
+  document.documentElement.setAttribute('data-theme', eff);
+  document.querySelectorAll('#themeSeg button').forEach(b => { b.classList.toggle('on', b.dataset.th === theme); b.setAttribute('aria-pressed', b.dataset.th === theme); });
+  try { localStorage.setItem('cargo_crm_theme2', theme); } catch(e){}
+}
+document.querySelectorAll('#themeSeg button').forEach(b => b.onclick = () => { theme = b.dataset.th; applyTheme(); });
+if (mqDark && mqDark.addEventListener) mqDark.addEventListener('change', () => { if (theme === 'system') applyTheme(); });
+applyTheme();
+$('nbDate').value = today();
+showRate();
+renderAll();
+refreshSync();
+initCloud();
+
+// ---- Текст партии для группы ----
+const POST_DEF = {greet: 'Здравствуйте!', hours: '15:00-20:00', days: 'Пн-Вс, Чт выходной'};
+let post = Object.assign({}, POST_DEF);
+try { Object.assign(post, JSON.parse(localStorage.getItem('cargo_crm_post') || '{}')); } catch(e){}
+function postGroups(b){
+  const m = new Map();
+  batchInfo(b).rows.forEach(s => {
+    if (isOwnerC(clientOf(s))) return;
+    const key = s.clientId ? 'c:' + s.clientId : 'g:' + guestKey(s);
+    const g = m.get(key) || {coded: !!s.clientId, name: s.clientId || guestName(s), parcels: 0, w: 0};
+    g.parcels += +s.parcels || 0; g.w += +s.weight || 0; m.set(key, g);
+  });
+  return [...m.values()].sort((a, c) => (c.coded - a.coded) || a.name.localeCompare(c.name, 'ru', {numeric: true}));
+}
+function buildPost(b, mode){
+  const gs = postGroups(b);
+  const bold = t => mode === 'tg' ? '**' + t + '**' : '*' + t + '*';
+  const L = [];
+  if (post.greet.trim()) L.push(bold(post.greet.trim()), '');
+  L.push(bold('Партия ' + b.number + ' от ' + fmtDay(b.date)), '');
+  gs.forEach(g => L.push(bold(g.name) + ' — ' + g.parcels + ' пос., ' + kg(g.w) + ' кг'));
+  const tp = gs.reduce((a, g) => a + g.parcels, 0), tw = gs.reduce((a, g) => a + g.w, 0);
+  L.push('', bold('Итого:') + ' ' + tp + ' пос., ' + kg(tw) + ' кг');
+  if (post.hours.trim() || post.days.trim()) L.push('');
+  if (post.hours.trim()) L.push(bold('Режим работы:') + ' ' + post.hours.trim());
+  if (post.days.trim()) L.push(bold('График работы:') + ' ' + post.days.trim());
+  return L.join('\n');
+}
+function buildXl(b){
+  const f = n => String(r2(n)).replace('.', ',');
+  return ['Код / имя\tПосылок\tВес, кг'].concat(postGroups(b).map(g => g.name + '\t' + g.parcels + '\t' + f(g.w))).join('\n');
+}
+async function copyPost(mode){
+  const b = batches.find(x => x.id === openBatchId); if (!b) return;
+  const txt = mode === 'xl' ? buildXl(b) : buildPost(b, mode);
+  const out = $('pOut'); out.value = txt; out.style.display = 'block';
+  let ok = false;
+  if (mode === 'tg' && window.ClipboardItem){
+    const html = '<div>' + esc(txt).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>') + '</div>';
+    try { await navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([html], {type: 'text/html'}), 'text/plain': new Blob([txt], {type: 'text/plain'})})]); ok = true; } catch(e){}
+  }
+  if (!ok) try { await navigator.clipboard.writeText(txt); ok = true; } catch(e){}
+  if (!ok){ out.focus(); out.select(); try { ok = document.execCommand('copy'); } catch(e){} }
+  $('pMsg').textContent = ok ? 'Скопировано.' : 'Автокопирование недоступно: текст выделен выше, нажмите Ctrl+C.';
+  if (!ok){ out.focus(); out.select(); }
+}
+['pGreet','pHours','pDays'].forEach(id => {
+  const k = {pGreet:'greet', pHours:'hours', pDays:'days'}[id];
+  $(id).value = post[k];
+  $(id).oninput = () => { post[k] = $(id).value; try { localStorage.setItem('cargo_crm_post', JSON.stringify(post)); } catch(e){} pushTexts(); };
+});
+$('cpWa').onclick = () => copyPost('wa');
+$('cpTg').onclick = () => copyPost('tg');
+$('cpXl').onclick = () => copyPost('xl');
+
+// ---- привязать «Рая26» к существующему клиенту ----
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-gmerge]'); if (!b) return;
+  const c = findByCode(b.dataset.code); if (!c) return;
+  const ships = guestShips(b.dataset.gmerge);
+  let ok = true;
+  if (db) ok = await cloudWrite(async () => { for (const x of ships) await db.collection(SCOL).doc(x.id).set(strip({...x, clientId: c.id, guest: undefined})); }).catch(() => false);
+  else { for (const x of ships){ x.clientId = c.id; delete x.guest; } cache(); }
+  if (ok) resetForm();
+  renderAll();
+});
+
+// ---- столбцы таблиц: включить и выключить ----
+(function(){
+  const KEY = 'cargo_crm_cols2'; let hid = {};
+  try { hid = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e){}
+  const tables = [...document.querySelectorAll('.tablewrap table')].filter(t => !t.querySelector('#qBody') && !t.hasAttribute('data-nocols'));
+  const st = document.createElement('style'); document.head.appendChild(st);
+  tables.forEach((t, i) => { t.id = t.id || 'tbl' + i; });
+  const DEF_HIDE = ['Добавлен', 'Не учтено, кг', 'Клиентов', 'Посылок', 'Должно выйти', 'Недобор', 'Прибыль теор.'];
+  tables.forEach(t => { if (!(t.id in hid) && t.querySelector('#bBody')){ hid[t.id] = []; [...t.tHead.rows[0].cells].forEach((th, ci) => { if (DEF_HIDE.includes(th.textContent.trim())) hid[t.id].push(ci); }); }
+    else if (!(t.id in hid) && t.querySelector('#tbody')){ hid[t.id] = []; [...t.tHead.rows[0].cells].forEach((th, ci) => { if (th.textContent.trim() === 'Добавлен') hid[t.id].push(ci); }); } });
+  const apply = () => { let o = ''; tables.forEach(t => (hid[t.id] || []).forEach(ci => { o += '#' + t.id + ' tr>:nth-child(' + (ci + 1) + '):not(.empty){display:none}\n'; })); st.textContent = o; };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(hid)); } catch(e){} };
+  tables.filter(t => !t.querySelector('#guestBody')).forEach(t => {
+    const bar = document.createElement('span'); bar.className = 'colhost';
+    bar.innerHTML = '<span class="colbtn"><button class="sm" type="button">Столбцы</button><div class="colmenu"></div></span>';
+    const wrap = t.closest('.tablewrap'), tb = wrap.previousElementSibling;
+    if (tb && tb.classList.contains('toolbar')) tb.appendChild(bar); else { bar.className = 'tblbar'; wrap.before(bar); }
+    const btn = bar.querySelector('button'), menu = bar.querySelector('.colmenu');
+    btn.onclick = ev => {
+      ev.stopPropagation();
+      const open = menu.classList.contains('open');
+      document.querySelectorAll('.colmenu.open').forEach(m => m.classList.remove('open'));
+      if (open) return;
+      menu.innerHTML = [...t.tHead.rows[0].cells].map((th, ci) => th.textContent.trim() ? `<label><input type="checkbox" data-ci="${ci}" ${(hid[t.id] || []).includes(ci) ? '' : 'checked'}>${esc(th.textContent.trim())}</label>` : '').join('');
+      menu.classList.add('open');
+    };
+    menu.addEventListener('click', ev => ev.stopPropagation());
+    menu.addEventListener('change', ev => {
+      const ci = +ev.target.dataset.ci, cur = new Set(hid[t.id] || []);
+      ev.target.checked ? cur.delete(ci) : cur.add(ci);
+      hid[t.id] = [...cur]; save(); apply();
+    });
+  });
+  document.addEventListener('click', () => document.querySelectorAll('.colmenu.open').forEach(m => m.classList.remove('open')));
+  // В таблицу «Приходы» добавлен первый столбец с галочкой: один раз сдвигаем сохранённые скрытые столбцы
+  try { if (!localStorage.getItem('cargo_crm_cols_pk')){ const ct = tables.find(t => t.querySelector('#cShips')); if (ct && hid[ct.id]){ hid[ct.id] = hid[ct.id].map(i => i + 1); save(); } localStorage.setItem('cargo_crm_cols_pk', '1'); } } catch(e){}
+  apply();
+})();
+
+// ---- доступность: клавиатура, окна, фокус ----
+(function(){
+  const mark = () => {
+    document.querySelectorAll('tr.click:not([tabindex])').forEach(r => { r.tabIndex = 0; r.setAttribute('role', 'button'); });
+    document.querySelectorAll('th[data-k]:not([tabindex])').forEach(h => { h.tabIndex = 0; h.setAttribute('role', 'button'); });
+  };
+  mark(); new MutationObserver(mark).observe(document.body, {childList: true, subtree: true});
+  document.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('tr.click, th[data-k]')){ e.preventDefault(); e.target.click(); }
+  });
+  const overlays = ['overlay', 'bOverlay', 'gOverlay', 'pOverlay', 'dlg'].map(id => document.getElementById(id)).filter(Boolean);
+  overlays.forEach(o => { const m = o.querySelector('.modal') || o; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); });
+  const opened = () => overlays.filter(o => !o.hidden).pop();
+  const lock = () => { document.body.style.overflow = opened() ? 'hidden' : ''; };
+  const last = new Map();
+  new MutationObserver(() => { lock(); const o = opened(); if (o){ if (!last.get(o)){ last.set(o, document.activeElement); const f = o.querySelector('input,select,button,[tabindex]'); if (f) setTimeout(() => f.focus(), 30); } } overlays.forEach(x => { if (x.hidden && last.get(x)){ const p = last.get(x); last.delete(x); if (p && p.focus) p.focus(); } }); })
+    .observe(document.body, {attributes: true, attributeFilter: ['hidden'], subtree: true});
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const o = opened(); if (!o) return;
+    const els = [...o.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex="0"]')].filter(x => x.offsetParent !== null);
+    if (!els.length) return;
+    const f = els[0], l = els[els.length - 1];
+    if (!o.contains(document.activeElement)){ e.preventDefault(); f.focus(); }
+    else if (e.shiftKey && document.activeElement === f){ e.preventDefault(); l.focus(); }
+    else if (!e.shiftKey && document.activeElement === l){ e.preventDefault(); f.focus(); }
+  });
+})();
+</script>
+</body>
+</html>
