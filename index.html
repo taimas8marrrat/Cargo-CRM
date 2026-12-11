@@ -804,6 +804,7 @@ const daysSince = ds => Math.floor((new Date(today()) - new Date(ds)) / DAY);
 const fmtDay = ds => ds ? ds.split('-').reverse().join('.') : '';
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9-]/g, '');
 const mName = k => new Date(k + '-01').toLocaleDateString('ru-RU', {month: 'long', year: 'numeric'});
+const debounce = (f, ms = 150) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 const sum = (list, f) => list.reduce((t, x) => t + (f(x) || 0), 0);
 
 // Локальная копия: кэш на случай отсутствия связи и режим без облака
@@ -811,7 +812,12 @@ function load(k, def){ try { const v = JSON.parse(localStorage.getItem(k)); retu
 function cache(){ try {
   localStorage.setItem(KEY, JSON.stringify(clients)); localStorage.setItem(SKEY, JSON.stringify(shipments));
   localStorage.setItem(BKEY, JSON.stringify(batches)); localStorage.setItem(RKEY, JSON.stringify(rate)); localStorage.setItem(TKEY, JSON.stringify(taxRate));
-} catch(e){} }
+  quotaWarned = false;
+} catch(e){
+  // В облачном режиме данные в базе, кэш не критичен; в локальном режиме молчать нельзя
+  if (!db && !quotaWarned){ quotaWarned = true; uiAlert('Память браузера заполнена, новые данные не сохраняются. Скачайте резервную копию и подключите облако.'); }
+} }
+let quotaWarned = false;
 
 function setSync(state, text){
   const el = $('sync'); el.className = 'sync ' + state; el.lastElementChild.textContent = text;
@@ -947,7 +953,13 @@ const codeKey = s => norm(s).replace(/^([A-ZА-ЯЁ]+)-+(?=\d)/, '$1');
 function findByCode(code, exceptId){ const c = codeKey(code); return clients.find(x => codeKey(x.code) === c && x.id !== exceptId); }
 function esc(s){ return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 function fmtDate(t){ return t ? new Date(t).toLocaleDateString('ru-RU') : ''; }
-const clientOf = s => clients.find(c => c.id === s.clientId);
+// Индексы для скорости: клиент по id и посылки по клиенту; сбрасываются при каждой перерисовке и при смене массивов
+let _cIdx = null, _cFor = null, _cLen = -1, _sIdx = null, _sFor = null, _sLen = -1, _wl = null;
+function dropIdx(){ _cIdx = _sIdx = _wl = null; }
+const clientOf = s => {
+  if (!_cIdx || _cFor !== clients || _cLen !== clients.length){ _cIdx = new Map(clients.map(c => [c.id, c])); _cFor = clients; _cLen = clients.length; }
+  return _cIdx.get(s.clientId);
+};
 const isOwnerC = c => !!(c && c.owner);
 // Собственник берёт товар по себестоимости партии; обычным клиентам сумма хранится в посылке
 const amt = s => { const c = clientOf(s); if (isOwnerC(c) && !(s.status === 'issued' && s.fz)){ const b = batches.find(x => x.id === s.batchId); if (b && b.cost > 0) return Math.round((s.weight || 0) * b.cost); } return s.amount || 0; };
@@ -985,7 +997,14 @@ function guestGroups(){
 const tarCell = c => { const t = tariffFor(c); return t ? money(t).replace(' ₸', '') + (isOwnerC(c) ? ' <span class="badge amber">собственник</span>' : c.tariff > 0 ? ' <span class="badge amber">индивид.</span>' : '') : '<span style="color:var(--muted)">—</span>'; };
 
 // ---- Сводки ----
-function shipsOf(id){ return shipments.filter(s => s.clientId === id); }
+function shipsOf(id){
+  if (!_sIdx || _sFor !== shipments || _sLen !== shipments.length){
+    _sIdx = new Map();
+    for (const s of shipments) if (s.clientId){ const a = _sIdx.get(s.clientId); if (a) a.push(s); else _sIdx.set(s.clientId, [s]); }
+    _sFor = shipments; _sLen = shipments.length;
+  }
+  return (_sIdx.get(id) || []).slice();
+}
 function summary(list){
   const r = {waitN: 0, waitP: 0, waitKg: 0, waitSum: 0, doneSum: 0, doneP: 0, total: 0, kgTotal: 0, oldest: null, dueSum: 0, dueDone: 0};
   for (const s of list){
@@ -1259,7 +1278,7 @@ function render(){
     </tr>`; }).join('') : `<tr><td colspan="8" class="empty">${clients.length ? 'Ничего не найдено' : 'Клиентов пока нет'}</td></tr>`;
   $('count').textContent = 'Показано: ' + list.length + ' из ' + clients.length + ' · нажмите на клиента, чтобы открыть карточку и приходы';
 }
-$('search').addEventListener('input', render);
+$('search').addEventListener('input', debounce(render));
 $('chips').addEventListener('click', e => { const b = e.target.closest('[data-chip]'); if (b){ chipF = b.dataset.chip; render(); const n = $('chips').querySelector('.chip.on'); if (n) n.focus(); } });
 $('tbody').addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -1742,6 +1761,7 @@ $('beDel').onclick = async () => {
 };
 
 // ---- Посылки (общая таблица) ----
+let parcelsLimit = 200;
 function renderParcels(){
   if (tab !== 'parcels') return;
   const fb = $('pfBatch'), v = fb.value;
@@ -1761,15 +1781,19 @@ function renderParcels(){
     }
     return true;
   }).sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0));
-  $('pBody').innerHTML = list.length ? list.map(s => {
+  const shown = list.slice(0, parcelsLimit);
+  $('pBody').innerHTML = list.length ? shown.map(s => {
     const c = clientOf(s), b = batchOf(s);
     const status = !s.clientId ? '<span class="badge late">Нет кода: оповестить</span>' : s.status === 'issued' ? `<span class="badge done">Выдано ${fmtDay(s.issuedDate)}</span>` : '<span class="badge wait">Ждёт выдачи</span>';
     const attr = s.clientId ? `data-open="${esc(s.clientId)}"` : (s.batchId ? `data-bopen="${esc(s.batchId)}"` : '');
     return `<tr class="${attr ? 'click' : ''}" ${attr}><td>${fmtDay(s.date)}</td><td>${b ? esc(b.number) : '—'}</td><td class="code">${esc(s.clientId)}</td><td>${esc(c ? c.name : (s.clientId ? '' : guestName(s)))}</td><td class="num">${kg(s.weight)}</td><td class="num">${s.parcels}</td><td class="num">${money(amt(s))}</td><td>${status}</td></tr>`;
-  }).join('') : '<tr><td colspan="8" class="empty">Посылок не найдено</td></tr>';
-  $('pTotals').textContent = 'Показано: ' + list.length + ' из ' + shipments.length + ' · ' + kg(sum(list, s => s.weight)) + ' кг · ' + sum(list, s => s.parcels) + ' пос. · ' + money(sum(list, amt));
+  }).join('') + (list.length > shown.length ? `<tr><td colspan="8" class="empty"><button type="button" id="pMore">Показать ещё (осталось ${list.length - shown.length})</button></td></tr>` : '') : '<tr><td colspan="8" class="empty">Посылок не найдено</td></tr>';
+  $('pTotals').textContent = 'Найдено: ' + list.length + ' из ' + shipments.length + ' · ' + kg(sum(list, s => s.weight)) + ' кг · ' + sum(list, s => s.parcels) + ' пос. · ' + money(sum(list, amt));
 }
-['pfSearch', 'pfBatch', 'pfStatus'].forEach(id => $(id).addEventListener('input', renderParcels));
+const rParcelsReset = () => { parcelsLimit = 200; renderParcels(); };
+$('pfSearch').addEventListener('input', debounce(rParcelsReset));
+['pfBatch', 'pfStatus'].forEach(id => $(id).addEventListener('input', rParcelsReset));
+$('pBody').addEventListener('click', e => { if (e.target.id === 'pMore'){ e.stopPropagation(); parcelsLimit += 300; renderParcels(); } }, true);
 
 // ---- Списки ----
 function prevMonthKey(){
@@ -1974,11 +1998,13 @@ function showTab(name){
 for (const k in TAB_BTN) $(TAB_BTN[k]).onclick = () => showTab(k);
 
 // Список кодов для подсказок и список партий в форме посылки
+let _lkC = '', _lkB = '';
 function renderLookups(){
-  $('codes').innerHTML = clients.slice().sort((a, b) => codeNum(a.code) - codeNum(b.code)).map(c => `<option value="${esc(c.code)}">${esc(c.name)}</option>`).join('');
+  const hc = clients.slice().sort((a, b) => codeNum(a.code) - codeNum(b.code)).map(c => `<option value="${esc(c.code)}">${esc(c.name)}</option>`).join('');
+  if (hc !== _lkC){ _lkC = hc; $('codes').innerHTML = hc; }
   const sel = $('sBatch'), v = sel.value;
-  sel.innerHTML = '<option value="">Без партии</option>' + batches.slice().sort((a, b) => b.date.localeCompare(a.date)).map(b => `<option value="${esc(b.id)}">${fmtDay(b.date)} · ${esc(b.number)}</option>`).join('');
-  sel.value = v;
+  const hb = '<option value="">Без партии</option>' + batches.slice().sort((a, b) => b.date.localeCompare(a.date)).map(b => `<option value="${esc(b.id)}">${fmtDay(b.date)} · ${esc(b.number)}</option>`).join('');
+  if (hb !== _lkB){ _lkB = hb; sel.innerHTML = hb; sel.value = v; }
 }
 const rb = (t, c) => '<span class="rb' + (c ? ' ' + c : '') + '">' + t + '</span>';
 function vipIds(){
@@ -1988,6 +2014,7 @@ function vipIds(){
 }
 const SOON_DAYS = 3;
 function waitLists(){
+  if (_wl) return {late: _wl.late.slice(), soon: _wl.soon.slice()};
   const late = [], soon = [];
   clients.forEach(c => {
     if (isOwnerC(c)) return;
@@ -1995,14 +2022,15 @@ function waitLists(){
     const d = daysSince(s.oldest);
     if (d > LATE_DAYS) late.push({c, s, d}); else if (d >= LATE_DAYS - SOON_DAYS) soon.push({c, s, d});
   });
-  return {late, soon};
+  _wl = {late, soon};
+  return {late: late.slice(), soon: soon.slice()};
 }
 function updateTabCounts(){
   const g = guestGroups().length, p = shipments.filter(s => s.clientId && s.status !== 'issued').length;
   const wl = waitLists();
   [['tcClients', g], ['tcParcels', p], ['tcStats', wl.late.length + wl.soon.length]].forEach(([id, n]) => { $(id).textContent = n; $(id).hidden = !n; });
 }
-function renderAll(){ updateTabCounts(); renderLookups(); render(); renderGuests(); renderCard(); renderBatchModal(); renderBatches(); renderParcels(); renderLists(); renderFinance(); renderStats(); }
+function renderAll(){ dropIdx(); updateTabCounts(); renderLookups(); render(); renderGuests(); renderCard(); renderBatchModal(); renderBatches(); renderParcels(); renderLists(); renderFinance(); renderStats(); }
 
 // ---- Экспорт ----
 async function saveFile(filename, blob){
