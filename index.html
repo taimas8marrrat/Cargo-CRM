@@ -455,6 +455,9 @@ button.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7F0}
     <div class="guestbar" id="guestBar" style="grid-column:1/-1" hidden>
       <button type="button" id="guestOpen"><span class="badge late" id="guestCount">0</span><span class="g-txt" id="guestUrg"></span><span class="g-go">Открыть список</span></button>
     </div>
+    <div class="guestbar" id="debtBar" style="grid-column:1/-1" hidden>
+      <button type="button" id="debtOpen"><span class="badge late" id="debtCount">0</span><span class="g-txt" id="debtTxt"></span><span class="g-go">Открыть список</span></button>
+    </div>
     <div id="leftCol">
       <div class="card">
         <h2 id="formTitle">Новый клиент</h2>
@@ -463,7 +466,7 @@ button.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7F0}
         <form id="form" autocomplete="off">
           <label>Код *</label>
           <div class="row">
-            <input id="code" required placeholder="AST-1001">
+            <input id="code" required placeholder="AST1001">
             <button type="button" id="genBtn" title="Следующий свободный код">Авто</button>
           </div>
           <div id="codeMsg" class="msg"></div>
@@ -623,6 +626,12 @@ button.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7F0}
       <div class="row" style="margin-top:10px;gap:10px"><button class="sm" id="remReset">Вернуть по умолчанию</button><span class="count" id="remMsg" style="margin:0"></span></div>
     </div>
     <div class="card section">
+      <h2>Текст напоминания о долге</h2>
+      <textarea id="debtTpl" rows="4" aria-label="Текст напоминания о долге"></textarea>
+      <div class="count" style="margin-top:8px">Подставляются: {имя} {код} {долг} {дней} {посылок}</div>
+      <div class="row" style="margin-top:10px;gap:10px"><button class="sm" id="debtReset">Вернуть по умолчанию</button><span class="count" id="debtTplMsg" style="margin:0"></span></div>
+    </div>
+    <div class="card section">
       <h2>Скоро станут долгими (ждут 11–14 дней)</h2>
       <div class="tablewrap"><table>
         <thead><tr><th class="ns">Код</th><th class="ns">Имя</th><th class="ns">Телефон</th><th class="num ns">Посылок</th><th class="num ns">Кг</th><th class="num ns">Сумма</th><th class="num ns">Ждёт, дней</th><th class="num ns">До порога, дн.</th><th class="ns"></th></tr></thead>
@@ -708,6 +717,21 @@ button.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7F0}
     </div>
   </div>
 </div></main></div>
+
+<!-- ОКНО: ДОЛЖНИКИ -->
+<div class="overlay" id="dOverlay" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <div><h2>Долги за выданный товар</h2><div class="sub" id="dSub"></div></div>
+      <button type="button" id="dClose">Закрыть</button>
+    </div>
+    <div class="tablewrap"><table class="cards">
+        <thead><tr><th class="ns">Код</th><th class="ns">Имя</th><th class="ns">Телефон</th><th class="num ns">Долг</th><th class="num ns">Не платит, дн.</th><th class="ns"></th></tr></thead>
+        <tbody id="debtBody"></tbody>
+      </table></div>
+    <div class="row" style="margin-top:12px;gap:10px"><button type="button" id="debtCopyAll">Скопировать все сообщения</button><span class="count" style="margin:0" id="debtMsg">WhatsApp не умеет рассылать сам: «WhatsApp» открывает чат с готовым текстом, остаётся нажать «Отправить».</span></div>
+  </div>
+</div>
 
 <!-- ОКНО: ЖДУТ КОДА -->
 <div class="overlay" id="gOverlay" hidden>
@@ -966,7 +990,7 @@ async function initCloud(){
 
 // ---- Облачные настройки (settings/main) ----
 let settingsExists = false, textsSeeded = false, textsTimer = 0;
-const textsPatch = () => ({remTpl, postGreet: post.greet, postHours: post.hours, postDays: post.days});
+const textsPatch = () => ({remTpl, debtTpl, postGreet: post.greet, postHours: post.hours, postDays: post.days});
 function saveSettings(patch){
   if (!db) return Promise.resolve(true);
   return cloudWrite(() => settingsExists
@@ -979,6 +1003,7 @@ addEventListener('pagehide', flushTexts);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushTexts(); });
 function applyCloudTexts(d){
   if (textsTimer) return;
+  if (typeof d.debtTpl === 'string'){ debtTpl = d.debtTpl; try { localStorage.setItem('cargo_crm_debt', debtTpl); } catch(e){} if (document.activeElement !== $('debtTpl')) $('debtTpl').value = debtTpl; }
   if (typeof d.remTpl === 'string'){ remTpl = d.remTpl; try { localStorage.setItem('cargo_crm_remind', remTpl); } catch(e){} if (document.activeElement !== $('remTpl')) $('remTpl').value = remTpl; }
   [['postGreet', 'greet', 'pGreet'], ['postHours', 'hours', 'pHours'], ['postDays', 'days', 'pDays']].forEach(([f, k, id]) => {
     if (typeof d[f] === 'string'){ post[k] = d[f]; if (document.activeElement !== $(id)) $(id).value = d[f]; }
@@ -1268,7 +1293,7 @@ let chipF = 'all';
 function renderChips(){
   const cities = [...new Set(clients.map(c => (c.city || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
   if (chipF.startsWith('city:') && !cities.includes(chipF.slice(5))) chipF = 'all';
-  const items = [['all', 'Все'], ['vip', 'Удобные ' + VIP_KG + ' кг+'], ['tariff', 'Индивидуальный тариф'], ['late', 'Долго не забирают (' + LATE_DAYS + ' дней)']].concat(cities.map(x => ['city:' + x, x]));
+  const items = [['all', 'Все'], ['vip', 'Удобные ' + VIP_KG + ' кг+'], ['tariff', 'Индивидуальный тариф'], ['late', 'Долго не забирают (' + LATE_DAYS + ' дней)'], ['debt', 'Долг' + (debtors().length ? ' (' + debtors().length + ')' : '')]].concat(cities.map(x => ['city:' + x, x]));
   $('chips').innerHTML = items.map(([k, t]) => `<button type="button" class="chip${k === chipF ? ' on' : ''}" data-chip="${esc(k)}" aria-pressed="${k === chipF}">${esc(t)}</button>`).join('');
 }
 function visible(){
@@ -1279,9 +1304,11 @@ function visible(){
     (qd.length >= 3 && normPhone(c.phone).includes(qd)));
   if (chipF !== 'all'){
     const vs = chipF === 'vip' ? vipIds() : null;
+    const debtSet = chipF === 'debt' ? new Set(debtors().map(x => x.c.id)) : null;
     list = list.filter(c => {
       if (chipF === 'vip') return vs.has(c.id);
       if (chipF === 'tariff') return c.tariff > 0 && !isOwnerC(c);
+      if (chipF === 'debt') return debtSet.has(c.id);
       if (chipF === 'late'){ const o = summary(shipsOf(c.id)).oldest; return !!o && daysSince(o) > LATE_DAYS; }
       return chipF.startsWith('city:') && c.city === chipF.slice(5);
     });
@@ -1316,7 +1343,8 @@ function render(){
     const s = summary(shipsOf(c.id));
     const late = s.oldest && daysSince(s.oldest) > LATE_DAYS;
     const vip = vipSet.has(c.id);
-    const due = s.waitN ? `<span class="badge ${late ? 'late' : 'wait'}">${s.waitP} пос. · ${money(s.waitSum)}</span>` : '<span style="color:var(--muted)">—</span>';
+    const dbt = s.dueDone > 0 && !isOwnerC(c) ? `<span class="badge late">долг ${money(s.dueDone)}</span>` : '';
+    const due = (s.waitN ? `<span class="badge ${late ? 'late' : 'wait'}">${s.waitP} пос. · ${money(s.waitSum)}</span>` : (dbt ? '' : '<span style="color:var(--muted)">—</span>')) + (dbt && s.waitN ? '<br>' : '') + dbt;
     return `
     <tr class="click ${c.id === editId ? 'hl' : ''}" data-open="${esc(c.id)}">
       <td class="code">${esc(c.code)}${late || vip ? '<br>' : ''}${late ? rb('14+') : ''}${vip ? rb('50+', 'violet') : ''}</td>
@@ -1364,7 +1392,7 @@ $('cClose').onclick = closeCard;
 $('overlay').addEventListener('click', e => { if (e.target === $('overlay')) closeCard(); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !$('dlg').hidden) return;
-  if (!$('pOverlay').hidden) closePay(); else if (!$('gOverlay').hidden) closeGuests(); else if (openId) closeCard(); else if (openBatchId) closeBatch();
+  if (!$('pOverlay').hidden) closePay(); else if (!$('dOverlay').hidden) closeDebts(); else if (!$('gOverlay').hidden) closeGuests(); else if (openId) closeCard(); else if (openBatchId) closeBatch();
 });
 
 const ICO_BOX = '<svg class="kico" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true" style="filter:drop-shadow(0 8px 8px rgba(120,80,40,.25))"><polygon points="24,6 42,15 24,24 6,15" fill="#EBD0B2"/><polygon points="6,15 24,24 24,43 6,34" fill="#D7A97E"/><polygon points="24,24 42,15 42,34 24,43" fill="#BF8A5E"/></svg>';
@@ -1993,6 +2021,7 @@ function renderStats(){
     stat('Забрали на сумму', money(all.doneSum), 'посылок: ' + all.doneP) +
     stat('Всего пришло', money(all.total), allParcels + ' пос. · ' + kg(all.kgTotal) + ' кг') +
     stat('В среднем приходит за месяц', money(all.total / months), Math.round(allParcels / months) + ' пос. · ' + kg(all.kgTotal / months) + ' кг') +
+    stat('Долги за выданное', money(sum(debtors(), x => x.s.dueDone)), debtors().length + ' клиентов', debtors().length > 0) +
     stat('Долго не забирают', lateList.length + ' клиентов', money(sum(lateList, x => x.s.waitSum))) +
     stat('Скоро станут долгими', soonList.length + ' клиентов', money(sum(soonList, x => x.s.waitSum))) +
     stat('Ждут кода', sum(nobody, s => s.parcels) + ' пос.', kg(sum(nobody, s => s.weight)) + ' кг · клиентов: ' + guestGroups().length);
@@ -2011,6 +2040,67 @@ function renderStats(){
 }
 
 // Переходы по строкам таблиц
+
+// ---- Долги: выданный, но не оплаченный товар ----
+const DEBT_DEF = 'Здравствуйте, {имя}!\nНапоминаем про оплату за полученный товар: {долг} ({посылок} пос.), не оплачено уже {дней} дн.\nПодскажите, когда сможете оплатить?';
+let debtTpl = DEBT_DEF;
+try { const t = localStorage.getItem('cargo_crm_debt'); if (t) debtTpl = t; } catch(e){}
+function debtors(){
+  const out = [];
+  for (const c of clients){
+    if (isOwnerC(c)) continue;
+    const l = shipsOf(c.id).filter(x => x.status === 'issued' && dueOf(x) > 0);
+    if (!l.length) continue;
+    const s = summary(shipsOf(c.id));
+    const since = l.reduce((m, x) => { const d = x.issuedDate || x.date; return !m || d < m ? d : m; }, null);
+    out.push({c, s, l, since, d: daysSince(since), sum: sum(l, dueOf)});
+  }
+  return out.sort((a, b) => b.sum - a.sum);
+}
+function debtText(x){
+  const v = {'имя': x.c.name, 'код': x.c.code, 'долг': money(x.sum), 'дней': x.d, 'посылок': sum(x.l, y => y.parcels)};
+  return debtTpl.replace(/\{([^{}]+)\}/g, (m, k) => k in v ? v[k] : m);
+}
+function renderDebts(){
+  const list = debtors();
+  $('debtBar').hidden = !list.length || tab !== 'clients';
+  $('debtCount').textContent = list.length;
+  const total = sum(list, x => x.sum);
+  $('debtTxt').textContent = 'Должны за выданный товар: ' + list.length + ' клиентов, ' + money(total) + '.';
+  $('dSub').textContent = list.length ? 'Всего: ' + money(total) + ' · клиентов: ' + list.length : '';
+  if (!list.length) closeDebts();
+  $('debtBody').innerHTML = list.length ? list.map(x => `<tr><td class="code">${esc(x.c.code)}</td><td>${esc(x.c.name)}</td><td>${esc(x.c.phone)}</td><td class="num"><b>${money(x.sum)}</b></td><td class="num"><span class="badge ${x.d > LATE_DAYS ? 'late' : 'wait'}">${x.d}</span></td><td class="act"><button class="sm" data-dtext="${esc(x.c.id)}">Текст</button> <button class="sm primary" data-dwa="${esc(x.c.id)}">WhatsApp</button> <button class="sm" data-dopen="${esc(x.c.id)}">Карточка</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty">Долгов нет</td></tr>';
+  labelCells($('debtBody'));
+}
+function openDebts(){ renderDebts(); $('dOverlay').hidden = false; }
+function closeDebts(){ $('dOverlay').hidden = true; }
+$('debtOpen').onclick = openDebts;
+$('dClose').onclick = closeDebts;
+$('dOverlay').addEventListener('click', e => { if (e.target === $('dOverlay')) closeDebts(); });
+async function copyText(txt, btn){
+  let ok = false;
+  try { await navigator.clipboard.writeText(txt); ok = true; } catch(x){}
+  if (ok && btn){ const o = btn.textContent; btn.textContent = 'Скопировано'; setTimeout(() => { btn.textContent = o; }, 1500); }
+  else if (!ok) dialog({title: 'Текст сообщения', text: txt, yes: 'OK', no: null});
+}
+$('debtBody').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = b.dataset.dtext || b.dataset.dwa || b.dataset.dopen;
+  const x = debtors().find(y => y.c.id === id); if (!x) return;
+  if (b.dataset.dopen){ closeDebts(); openCard(id); return; }
+  const txt = debtText(x);
+  if (b.dataset.dwa){
+    const ph = String(x.c.phone || '').replace(/\D/g, '');
+    if (ph.length >= 10) window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+    else uiAlert('У клиента нет номера телефона. Нажмите «Текст», чтобы скопировать сообщение.');
+    return;
+  }
+  copyText(txt, b);
+});
+$('debtCopyAll').onclick = () => copyText(debtors().map(x => x.c.code + ' ' + x.c.name + ' ' + (x.c.phone || '(нет номера)') + '\n' + debtText(x)).join('\n\n'), $('debtCopyAll'));
+$('debtTpl').value = debtTpl;
+$('debtTpl').addEventListener('input', () => { debtTpl = $('debtTpl').value; try { localStorage.setItem('cargo_crm_debt', debtTpl); } catch(e){} pushTexts(); $('debtTplMsg').textContent = 'Сохранено'; });
+$('debtReset').onclick = () => { debtTpl = DEBT_DEF; $('debtTpl').value = DEBT_DEF; try { localStorage.removeItem('cargo_crm_debt'); } catch(e){} pushTexts(); $('debtTplMsg').textContent = 'Текст по умолчанию'; };
 
 // ---- Напоминание клиенту ----
 const REM_DEF = 'Здравствуйте, {имя}!\nВаш заказ ждёт выдачи уже {дней} дн.: {посылок} пос., {кг} кг, к оплате {сумма}.\nРежим работы: {режим}\nГрафик работы: {график}\nПодскажите, когда сможете забрать?';
@@ -2088,7 +2178,7 @@ function updateTabCounts(){
   const wl = waitLists();
   [['tcClients', g], ['tcParcels', p], ['tcStats', wl.late.length + wl.soon.length]].forEach(([id, n]) => { $(id).textContent = n; $(id).hidden = !n; });
 }
-function renderAll(){ dropIdx(); updateTabCounts(); renderLookups(); render(); renderGuests(); renderCard(); renderBatchModal(); renderBatches(); renderParcels(); renderLists(); renderFinance(); renderStats(); }
+function renderAll(){ dropIdx(); updateTabCounts(); renderLookups(); render(); renderGuests(); renderDebts(); renderCard(); renderBatchModal(); renderBatches(); renderParcels(); renderLists(); renderFinance(); renderStats(); }
 
 // ---- Экспорт ----
 async function saveFile(filename, blob){
@@ -2397,7 +2487,7 @@ document.addEventListener('click', async e => {
   document.addEventListener('keydown', e => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('tr.click, th[data-k]')){ e.preventDefault(); e.target.click(); }
   });
-  const overlays = ['overlay', 'bOverlay', 'gOverlay', 'pOverlay', 'dlg'].map(id => document.getElementById(id)).filter(Boolean);
+  const overlays = ['overlay', 'bOverlay', 'gOverlay', 'dOverlay', 'pOverlay', 'dlg'].map(id => document.getElementById(id)).filter(Boolean);
   overlays.forEach(o => { const m = o.querySelector('.modal') || o; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); });
   const opened = () => overlays.filter(o => !o.hidden).pop();
   const lock = () => { document.body.style.overflow = opened() ? 'hidden' : ''; };
