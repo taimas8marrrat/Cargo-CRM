@@ -2439,14 +2439,13 @@ function buildPost(b, mode){
   const gs = postGroups(b);
   const bold = t => mode === 'tg' ? '**' + t + '**' : '*' + t + '*';
   const L = [];
-  if (post.greet.trim()) L.push(bold(post.greet.trim()), '');
-  L.push(bold('Партия ' + b.number + ' от ' + fmtDay(b.date)), '');
-  gs.forEach(g => L.push(bold(g.name) + ' — ' + g.parcels + ' пос., ' + kg(g.w) + ' кг'));
-  const tp = gs.reduce((a, g) => a + g.parcels, 0), tw = gs.reduce((a, g) => a + g.w, 0);
-  L.push('', bold('Итого:') + ' ' + tp + ' пос., ' + kg(tw) + ' кг');
-  if (post.hours.trim() || post.days.trim()) L.push('');
+  // Приветствие, под ним режим и график работы, дальше список «имя - посылок», без веса и итогов
+  if (post.greet.trim()) L.push(bold(post.greet.trim()));
   if (post.hours.trim()) L.push(bold('Режим работы:') + ' ' + post.hours.trim());
   if (post.days.trim()) L.push(bold('График работы:') + ' ' + post.days.trim());
+  if (L.length) L.push('');
+  L.push(bold('Партия ' + b.number + ' от ' + fmtDay(b.date)), '');
+  gs.forEach(g => L.push(bold(g.name) + ' - ' + g.parcels));
   return L.join('\n');
 }
 function buildXl(b){
