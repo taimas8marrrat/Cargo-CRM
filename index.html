@@ -387,6 +387,13 @@ button.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7F0}
 
 /* ===== Телефон: карточки вместо таблиц, форма клиента после списка ===== */
 .onlymob{display:none}
+.recon{margin:12px 0;padding:12px 16px;border-radius:var(--radius-md);border:1px solid var(--border-2);background:var(--surface-2);font-size:14px;line-height:1.5}
+.recon[hidden]{display:none}
+.recon b{font-weight:700}
+.recon.warn{background:var(--amber-soft);color:var(--amber-ink);border-color:var(--amber-ink)}
+.recon.bad{background:var(--clay-soft);color:var(--clay-ink);border-color:var(--clay)}
+.recon.good{background:var(--primary-soft);color:var(--primary-ink);border-color:var(--primary)}
+.recon div+div{margin-top:4px}
 .sortrow{align-items:center;gap:10px;margin:10px 0 0}
 .sortrow label{margin:0;white-space:nowrap}
 .sortrow select{flex:1}
@@ -618,6 +625,15 @@ button.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7F0}
 
   <!-- АНАЛИТИКА -->
   <div id="pageStats" hidden>
+    <div class="card section">
+      <h2>Неделя и месяц</h2>
+      <div class="stats" id="weekCards"></div>
+      <h3 style="margin:16px 0 6px;font-size:15px">Топ клиентов за 30 дней</h3>
+      <div class="tablewrap"><table class="cards" data-nocols>
+        <thead><tr><th class="ns">Код</th><th class="ns">Имя</th><th class="num ns">Кг</th><th class="num ns">Посылок</th><th class="num ns">Сумма</th></tr></thead>
+        <tbody id="topBody"></tbody>
+      </table></div>
+    </div>
     <div class="stats" id="statCards"></div>
     <div class="card section">
       <h2>Текст напоминания</h2>
@@ -755,6 +771,7 @@ button.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7F0}
       <button id="bClose">Закрыть</button>
     </div>
     <div class="stats" id="bStats"></div>
+    <div class="recon" id="bRecon"></div>
     <div class="card section" id="postCard">
       <h2>Текст партии для группы</h2>
       <div class="f4 ship-form" style="margin-bottom:10px">
@@ -1659,7 +1676,7 @@ function renderBatches(){
   let tw = 0, tt = 0, ta = 0;
   $('bBody').innerHTML = list.length ? list.map(b => {
     const i = batchInfo(b); tw += b.totalWeight || 0; tt += i.theory; ta += i.actual;
-    return `<tr class="click" data-bopen="${esc(b.id)}"><td>${fmtDay(b.date)}</td><td>${esc(b.number)}</td><td class="num">${kg(b.totalWeight)}</td><td class="num">${kg(i.kgAll)}</td><td class="num ${i.rest < -0.005 ? 'neg' : ''}">${kg(i.rest)}</td><td class="num">${i.clients}</td><td class="num">${i.parcels}</td><td class="num">${money(i.theory)}</td><td class="num">${money(i.actual)}</td><td class="num ${i.diff > 0.5 ? 'neg' : ''}">${money(i.diff)}</td><td class="num">${i.cost == null ? '—' : money(i.profitTheory)}</td><td class="num">${i.cost == null ? '—' : money(i.profitActual)}</td></tr>`;
+    return `<tr class="click" data-bopen="${esc(b.id)}"><td>${fmtDay(b.date)}</td><td>${esc(b.number)}${i.rest < -0.005 ? ' <span class="badge late">вес больше</span>' : ''}</td><td class="num">${kg(b.totalWeight)}</td><td class="num">${kg(i.kgAll)}</td><td class="num ${i.rest < -0.005 ? 'neg' : ''}">${kg(i.rest)}</td><td class="num">${i.clients}</td><td class="num">${i.parcels}</td><td class="num">${money(i.theory)}</td><td class="num">${money(i.actual)}</td><td class="num ${i.diff > 0.5 ? 'neg' : ''}">${money(i.diff)}</td><td class="num">${i.cost == null ? '—' : money(i.profitTheory)}</td><td class="num">${i.cost == null ? '—' : money(i.profitActual)}</td></tr>`;
   }).join('') : '<tr><td colspan="12" class="empty">Партий пока нет</td></tr>';
   $('bTotals').textContent = list.length ? 'Итого: партий ' + list.length + ' · ' + kg(tw) + ' кг · должно выйти ' + money(tt) + ' · начислено ' + money(ta) + ' · недобор ' + money(tt - ta) + ' · нажмите на партию, чтобы открыть' : '';
 }
@@ -1693,6 +1710,18 @@ function renderBatchModal(){
     stat('К оплате', money(i.payable), 'клиентов: ' + i.clients, false, true, ICO_COIN) +
     stat('Прибыль', i.cost != null ? money(i.profitActual) : '—', '', i.cost != null && i.profitActual < 0) +
     (i.unKg > 0 ? stat('Без кода', kg(i.unKg) + ' кг', 'срочно оповестить', true) : '');
+  // Сверка веса и прогноз прибыли
+  { const rc = $('bRecon'), msgs = []; let cls = 'good';
+    const add = b.rate || rate || 0, extra = i.rest > 0.005 ? Math.round(i.rest * add) : 0;
+    if (i.rest > 0.005){ cls = 'warn'; msgs.push(`Не распределено <b>${kg(i.rest)} кг</b> из ${kg(b.totalWeight)}. Если весь остаток выйдет по базовому тарифу, начисления вырастут примерно на <b>${money(extra)}</b>.`); }
+    else if (i.rest < -0.005){ cls = 'bad'; msgs.push(`Распределено на <b>${kg(-i.rest)} кг больше</b>, чем вес партии. Проверьте вес посылок.`); }
+    else msgs.push('Вес сходится: вся партия распределена.');
+    if (i.cost != null){
+      const fc = i.profitActual + extra;
+      msgs.push(`Прибыль сейчас <b>${money(i.profitActual)}</b>${extra ? ', прогноз с остатком <b>' + money(fc) + '</b>' : ''}. На кг: <b>${money((extra ? fc : i.profitActual) / (b.totalWeight || 1))}</b>.`);
+      if ((extra ? fc : i.profitActual) < 0 && cls === 'good') cls = 'warn';
+    } else msgs.push('Укажите себестоимость партии, чтобы видеть прибыль.');
+    rc.className = 'recon ' + cls; rc.innerHTML = msgs.map(m => '<div>' + m + '</div>').join(''); }
   // не теряем то, что вводят в строках «привязать», при обновлении таблицы
   const typed = {}; document.querySelectorAll('#bShips [data-aci]').forEach(el => { if (el.value) typed[el.dataset.aci] = el.value; });
   const rows = sortBatchRows(i.rows);
@@ -2002,8 +2031,29 @@ $('taxRate').addEventListener('change', async () => {
   $('taxRate').value = taxRate; renderFinance();
 });
 
+function renderWeek(){
+  const in7 = d => d && daysSince(d) >= 0 && daysSince(d) <= 6, in30 = d => d && daysSince(d) >= 0 && daysSince(d) <= 29;
+  const arr = shipments.filter(s => in7(s.date)), iss = shipments.filter(s => s.clientId && s.status === 'issued' && in7(s.issuedDate));
+  const pm = {cash: 0, kaspi: 0, transfer: 0};
+  for (const s of shipments) for (const p of (s.pays || [])) if (in7(p.d) && pm[p.m] !== undefined) pm[p.m] += +p.a || 0;
+  const pt = pm.cash + pm.kaspi + pm.transfer;
+  const bs = batches.filter(b => in30(b.date) && b.cost > 0);
+  const bi = bs.map(b => ({b, i: batchInfo(b)}));
+  const pr = sum(bi, x => x.i.profitActual), w = sum(bs, b => b.totalWeight);
+  $('weekCards').innerHTML =
+    stat('Пришло за 7 дней', kg(sum(arr, x => x.weight)) + ' кг', sum(arr, x => x.parcels) + ' пос.') +
+    stat('Выдано за 7 дней', money(sum(iss, amt)), sum(iss, x => x.parcels) + ' пос.') +
+    stat('Принято оплат за 7 дней', money(pt), 'нал ' + money(pm.cash) + ' · Kaspi ' + money(pm.kaspi) + ' · перевод ' + money(pm.transfer)) +
+    stat('Прибыль на кг (партии за 30 дней)', w ? money(pr / w) : '—', bs.length ? 'партий: ' + bs.length + ' · ' + money(pr) : 'нет партий с себестоимостью', w > 0 && pr < 0);
+  const m = new Map();
+  for (const s of shipments) if (s.clientId && in30(s.date)){ const o = m.get(s.clientId) || {kg: 0, p: 0, a: 0}; o.kg += s.weight || 0; o.p += s.parcels || 0; o.a += amt(s); m.set(s.clientId, o); }
+  const top = [...m.entries()].sort((a, b) => b[1].kg - a[1].kg).slice(0, 5);
+  $('topBody').innerHTML = top.length ? top.map(([id, o]) => { const c = clients.find(x => x.id === id); return `<tr class="click" data-open="${esc(id)}"><td class="code">${esc(c ? c.code : id)}</td><td>${esc(c ? c.name : '')}</td><td class="num">${kg(o.kg)}</td><td class="num">${o.p}</td><td class="num">${isOwnerC(c) ? '—' : money(o.a)}</td></tr>`; }).join('') : '<tr><td colspan="5" class="empty">За 30 дней приходов нет</td></tr>';
+  labelCells($('topBody'));
+}
 function renderStats(){
   if (tab !== 'stats') return;
+  renderWeek();
   $('lateDays').textContent = LATE_DAYS;
   const owned = shipments.filter(s => s.clientId), nobody = shipments.filter(s => !s.clientId);
   const all = summary(owned);
@@ -2131,7 +2181,7 @@ $('remReset').onclick = () => { remTpl = REM_DEF; $('remTpl').value = REM_DEF; t
   else dialog({title: 'Текст сообщения', text: txt, yes: 'OK', no: null});
 }));
 
-['lateBody', 'soonBody', 'avgBody', 'pBody', 'bBody'].forEach(id => $(id).addEventListener('click', e => {
+['lateBody', 'soonBody', 'avgBody', 'pBody', 'bBody', 'topBody'].forEach(id => $(id).addEventListener('click', e => {
   const tr = e.target.closest('tr[data-open], tr[data-bopen]'); if (!tr) return;
   if (tr.dataset.open) openCard(tr.dataset.open); else openBatch(tr.dataset.bopen);
 }));
