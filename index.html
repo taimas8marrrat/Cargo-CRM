@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cargo CRM — Астана</title>
+<title>Cargo CRM</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root,:root[data-theme=light]{
@@ -449,6 +449,10 @@ button.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7F0}
     <button id="tabStats"><span>Аналитика</span><b class="tc blue" id="tcStats" hidden></b></button>
   </nav>
   <div class="side-bottom">
+    <details class="rate" id="coSet"><summary>Настройки компании</summary>
+      <label for="prefix" style="display:block;margin-top:8px">Начало кода клиента</label><div class="row"><input id="prefix" maxlength="8" autocomplete="off"><button class="sm" id="prefixBtn" type="button">Сохранить</button></div>
+      <label for="brand" style="display:block;margin-top:8px">Название в углу</label><div class="row"><input id="brand" maxlength="20" autocomplete="off"><button class="sm" id="brandBtn" type="button">Сохранить</button></div>
+    </details>
     <div class="rate">Базовый тариф, ₸/кг<div class="row"><input id="rate" type="number" min="0" step="1"><button class="sm" id="rateBtn">Сохранить</button></div></div>
     <div class="seg" id="themeSeg" role="group" aria-label="Тема"><button type="button" data-th="light">Светлая</button><button type="button" data-th="dark">Тёмная</button><button type="button" data-th="system">Авто</button></div>
     <span id="sync" class="sync"><i></i><span>Подключение…</span></span>
@@ -871,7 +875,8 @@ const uiPrompt = (text, def) => dialog({title: 'Выдача', text, yes: 'Да�
 
 const KEY = 'cargo_crm_clients_v1', SKEY = 'cargo_crm_shipments_v1', RKEY = 'cargo_crm_rate_v1', TKEY = 'cargo_crm_tax_v1', BKEY = 'cargo_crm_batches_v1';
 const COL = 'clients', SCOL = 'shipments', BCOL = 'batches';
-const PREFIX = 'AST', START = 1001, LATE_DAYS = 14, VIP_KG = 50;
+let PREFIX = 'AST'; try { PREFIX = (localStorage.getItem('cargo_crm_prefix') || 'AST').toUpperCase(); } catch(e){}
+const START = 1001, LATE_DAYS = 14, VIP_KG = 50;
 let clients = load(KEY, []), shipments = load(SKEY, []), batches = load(BKEY, []), rate = load(RKEY, 0), taxRate = load(TKEY, 3);
 let editId = null, sortKey = 'code', sortDir = 1, openId = null, openBatchId = null, tab = 'clients', assignKey = null;
 let db = null, busy = 0, synced = false;
@@ -1177,7 +1182,7 @@ $('guestBody').addEventListener('click', e => {
 function nextCode(){
   let max = START - 1;
   for (const c of clients){
-    const m = codeKey(c.code).match(/^AST(\d+)$/);
+    const m = codeKey(c.code).match(new RegExp('^' + PREFIX.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\d+)$'));
     if (m) max = Math.max(max, +m[1]);
   }
   return PREFIX + (max + 1);
@@ -2415,6 +2420,26 @@ function applyTheme(){
 document.querySelectorAll('#themeSeg button').forEach(b => b.onclick = () => { theme = b.dataset.th; applyTheme(); });
 if (mqDark && mqDark.addEventListener) mqDark.addEventListener('change', () => { if (theme === 'system') applyTheme(); });
 applyTheme();
+// Настройки компании: начало кода и название, хранятся в этом браузере
+(function(){
+  let brand = ''; try { brand = localStorage.getItem('cargo_crm_brand') || ''; } catch(e){}
+  const setBrand = t => { const b = document.querySelector('.brand b'); if (b && t) b.textContent = t; };
+  setBrand(brand);
+  const fillPh = () => { $('code').placeholder = PREFIX + '1001'; };
+  fillPh();
+  $('prefix').value = PREFIX; $('brand').value = brand || document.querySelector('.brand b').textContent;
+  $('prefixBtn').onclick = () => {
+    const v = $('prefix').value.trim().toUpperCase().replace(/[^A-ZА-ЯЁ]/g, '');
+    if (!v){ uiAlert('Начало кода: только буквы, например AST или KZ.'); return; }
+    PREFIX = v; $('prefix').value = v; try { localStorage.setItem('cargo_crm_prefix', v); } catch(e){}
+    fillPh(); $('prefixBtn').textContent = 'Готово'; setTimeout(() => { $('prefixBtn').textContent = 'Сохранить'; }, 1500);
+  };
+  $('brandBtn').onclick = () => {
+    const v = $('brand').value.trim(); if (!v) return;
+    setBrand(v); try { localStorage.setItem('cargo_crm_brand', v); } catch(e){}
+    $('brandBtn').textContent = 'Готово'; setTimeout(() => { $('brandBtn').textContent = 'Сохранить'; }, 1500);
+  };
+})();
 $('nbDate').value = today();
 showRate();
 renderAll();
