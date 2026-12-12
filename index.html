@@ -2444,7 +2444,6 @@ function buildPost(b, mode){
   if (post.hours.trim()) L.push(bold('Режим работы:') + ' ' + post.hours.trim());
   if (post.days.trim()) L.push(bold('График работы:') + ' ' + post.days.trim());
   if (L.length) L.push('');
-  L.push(bold('Партия ' + b.number + ' от ' + fmtDay(b.date)), '');
   gs.forEach(g => L.push(bold(g.name) + ' - ' + g.parcels));
   return L.join('\n');
 }
