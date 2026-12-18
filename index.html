@@ -387,6 +387,7 @@ button.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7F0}
 
 /* ===== Телефон: карточки вместо таблиц, форма клиента после списка ===== */
 .onlymob{display:none}
+button.locked{opacity:.6;pointer-events:none}
 .recon{margin:12px 0;padding:12px 16px;border-radius:var(--radius-md);border:1px solid var(--border-2);background:var(--surface-2);font-size:14px;line-height:1.5}
 .recon[hidden]{display:none}
 .recon b{font-weight:700}
@@ -805,7 +806,7 @@ button.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7F0}
     <div class="card section">
       <h2>Распределение по клиентам</h2>
       <div class="tablewrap"><table>
-        <thead><tr><th class="ns">Код клиента</th><th class="ns">Клиент</th><th class="num ns">Кг</th><th class="num ns">Посылок</th><th class="num ns">Тариф</th><th class="num ns">Сумма, ₸</th><th class="ns"></th></tr></thead>
+        <thead><tr><th class="ns">Код или имя клиента</th><th class="ns">Клиент</th><th class="num ns">Кг</th><th class="num ns">Посылок</th><th class="num ns">Тариф</th><th class="num ns">Сумма, ₸</th><th class="ns"></th></tr></thead>
         <tbody id="qBody"></tbody>
       </table></div>
       <div class="row" style="margin-top:10px;justify-content:space-between;flex-wrap:wrap">
@@ -816,6 +817,7 @@ button.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7F0}
     </div>
     <div class="card">
       <h2>Посылки партии</h2>
+      <input id="bSearch" type="search" placeholder="Найти в партии: код, имя или телефон" autocomplete="off" aria-label="Поиск в партии" style="margin-bottom:10px">
       <div class="tablewrap"><table>
         <thead><tr><th class="ns">Клиент</th><th class="num ns">Кг</th><th class="num ns">Посылок</th><th class="num ns">Сумма</th><th class="ns">Статус</th><th class="ns"></th></tr></thead>
         <tbody id="bShips"></tbody>
@@ -1403,7 +1405,7 @@ function openCard(id){
   if (openId !== id) paySel.clear();
   openId = id;
   $('sDate').value = today(); $('sWeight').value = ''; $('sParcels').value = 1; $('sAmount').value = ''; $('sBatch').value = '';
-  delete $('sAmount').dataset.manual;
+  delete $('sAmount').dataset.manual; delete $('sWeight').dataset.wm;
   $('sMsg').textContent = '';
   $('overlay').hidden = false;
   renderCard();
@@ -1586,7 +1588,13 @@ function autoAmount(){
   if (!$('sAmount').dataset.manual && tariffFor(c)) $('sAmount').value = Math.round((+$('sWeight').value || 0) * tariffFor(c)) || '';
 }
 $('sWeight').addEventListener('input', autoAmount);
-$('sAmount').addEventListener('input', () => { if ($('sAmount').value) $('sAmount').dataset.manual = '1'; else delete $('sAmount').dataset.manual; });
+$('sWeight').addEventListener('input', () => { if ($('sWeight').value) $('sWeight').dataset.wm = '1'; else delete $('sWeight').dataset.wm; });
+$('sAmount').addEventListener('input', () => {
+  if ($('sAmount').value) $('sAmount').dataset.manual = '1'; else delete $('sAmount').dataset.manual;
+  // сумма введена, вес руками не вводили: вес выходит сам по тарифу клиента
+  const c = clients.find(x => x.id === openId);
+  if (!$('sWeight').dataset.wm && c){ const t = tariffFor(c), a = +$('sAmount').value; $('sWeight').value = t > 0 && a > 0 ? r2(a / t) : ''; }
+});
 
 $('shipForm').onsubmit = async e => {
   e.preventDefault();
@@ -1597,7 +1605,7 @@ $('shipForm').onsubmit = async e => {
   if (!await ok1('Добавить посылку клиенту ' + c.code, 'Имя: ' + c.name + '\nДата: ' + fmtDay(d) + '\nПартия: ' + (b ? b.number : '—') + '\nВес: ' + kg(w) + ' кг\nПосылок: ' + p + '\nСумма: ' + money(a))) return;
   const ok = await putShip({id: uid(), clientId: c.id, ...(b ? {batchId: b.id} : {}), date: d, weight: w, parcels: p, amount: a, status: 'wait', created: Date.now()});
   if (ok){
-    $('sWeight').value = ''; $('sParcels').value = 1; $('sAmount').value = ''; delete $('sAmount').dataset.manual;
+    $('sWeight').value = ''; $('sParcels').value = 1; $('sAmount').value = ''; delete $('sAmount').dataset.manual; delete $('sWeight').dataset.wm;
     $('sMsg').textContent = 'Посылка добавлена'; $('sMsg').className = 'msg ok';
   }
   renderAll();
@@ -1691,15 +1699,16 @@ function openBatch(id){
   const b = batches.find(x => x.id === id); if (!b) return;
   openBatchId = id;
   $('beDate').value = b.date; $('beNumber').value = b.number; $('beWeight').value = b.totalWeight; $('beCost').value = b.cost || '';
-  $('bsMsg').textContent = ''; $('pOut').style.display = 'none'; $('pMsg').textContent = '';
+  $('bsMsg').textContent = ''; $('pOut').style.display = 'none'; $('pMsg').textContent = ''; $('bSearch').value = '';
   qRows = [newQ(), newQ(), newQ()];
   $('bOverlay').hidden = false;
   renderBatchModal();
   renderQuick();
-  document.querySelector('#qBody [data-f=code]').focus();
+  document.querySelector('#qBody [data-f=who]').focus();
 }
 function closeBatch(){ openBatchId = null; $('bOverlay').hidden = true; }
 $('bClose').onclick = closeBatch;
+$('bSearch').addEventListener('input', debounce(renderBatchModal, 120));
 $('bOverlay').addEventListener('click', e => { if (e.target === $('bOverlay')) closeBatch(); });
 
 const rankRow = x => { const c = clientOf(x); return isOwnerC(c) ? 0 : c && c.tariff > 0 ? 1 : !x.clientId ? 2 : 3; };
@@ -1729,26 +1738,39 @@ function renderBatchModal(){
     rc.className = 'recon ' + cls; rc.innerHTML = msgs.map(m => '<div>' + m + '</div>').join(''); }
   // не теряем то, что вводят в строках «привязать», при обновлении таблицы
   const typed = {}; document.querySelectorAll('#bShips [data-aci]').forEach(el => { if (el.value) typed[el.dataset.aci] = el.value; });
-  const rows = sortBatchRows(i.rows);
+  const bq0 = $('bSearch').value.trim().toLowerCase(), bqd = bq0.replace(/\D/g, ''), bqk = codeKey(bq0).toLowerCase();
+  const rows = sortBatchRows(i.rows).filter(x => {
+    if (!bq0) return true;
+    const c = clientOf(x);
+    const hay = ((x.clientId || '') + ' ' + codeKey(x.clientId || '') + ' ' + (c ? c.name : '') + ' ' + (x.clientId ? '' : guestName(x))).toLowerCase();
+    return hay.includes(bq0) || (bqk && hay.includes(bqk)) || (bqd.length >= 3 && c && normPhone(c.phone).includes(bqd));
+  });
   $('bShips').innerHTML = rows.length ? rows.map(x => {
     const c = clientOf(x);
     const who = x.clientId ? `<b class="code">${esc(x.clientId)}</b> ${esc(c ? c.name : '')}` + (isOwnerC(c) ? ' <span class="badge amber">собственник</span>' : c && c.tariff > 0 ? ' <span class="badge amber">индивид.</span>' : '')
       : `<b>${esc(guestName(x))}</b> <input class="inl" data-aci="${esc(x.id)}" list="codes" placeholder="Код клиента"> <button class="sm" data-assign="${esc(x.id)}">Привязать</button>`;
     const st = x.clientId ? (x.status === 'issued' ? `<span class="badge done">Выдано ${fmtDay(x.issuedDate)}</span>` : '<span class="badge wait">Ждёт выдачи</span>') : '<span class="badge late">Нет кода: оповестить</span>';
     return `<tr><td>${who}</td><td class="num">${kg(x.weight)}</td><td class="num">${x.parcels}</td><td class="num">${isOwnerC(c) ? '—' : money(x.amount)}</td><td>${st}</td><td class="act"><button class="sm danger" data-bdel="${esc(x.id)}">Удалить</button></td></tr>`;
-  }).join('') : '<tr><td colspan="6" class="empty">В партии пока нет посылок</td></tr>';
+  }).join('') : '<tr><td colspan="6" class="empty">' + (bq0 ? 'В этой партии никого не найдено' : 'В партии пока нет посылок') + '</td></tr>';
   document.querySelectorAll('#bShips [data-aci]').forEach(el => { if (typed[el.dataset.aci]) el.value = typed[el.dataset.aci]; });
   if ($('qBody').children.length){ qRows.forEach(updQ); updQTotals(); }
 }
 
 // Таблица быстрого распределения посылок по клиентам
 let qRows = [];
-const newQ = () => ({id: uid(), code: '', g: '', w: '', p: 1, a: '', manual: false});
+const newQ = () => ({id: uid(), code: '', g: '', w: '', p: 1, a: '', manual: false, wManual: false});
+// Похоже на код клиента: такой клиент есть или текст начинается с префикса и цифр (опечатка в коде не станет «гостем»)
+const looksCode = v => { v = String(v || '').trim(); return !!v && (!!findByCode(v) || new RegExp('^' + PREFIX.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '-?\\d+$', 'i').test(v)); };
+function qTariff(r){
+  const has = r.code.trim() !== '', c = has ? findByCode(r.code) : null;
+  const bq = batches.find(x => x.id === openBatchId), ownCost = bq && bq.cost > 0 ? bq.cost : 0;
+  return isOwnerC(c) ? ownCost : c ? tariffFor(c) : (has ? 0 : rate);
+}
 const qEl = (id, sel) => document.querySelector('#qBody tr[data-q="' + id + '"] ' + sel);
 function renderQuick(){
   $('qBody').innerHTML = qRows.map(r => `<tr data-q="${r.id}">
-    <td><input class="inl" data-f="code" list="codes" value="${esc(r.code)}" placeholder="код или пусто"></td>
-    <td><span data-c="name"></span><input class="inl" data-f="g" value="${esc(r.g)}" placeholder="Имя клиента без кода" style="width:175px"><div class="sug" data-c="sug"></div></td>
+    <td><input class="inl" data-f="who" list="codes" value="${esc(r.code || r.g)}" placeholder="код AST1001 или имя" style="width:190px"></td>
+    <td><span data-c="name"></span><div class="sug" data-c="sug"></div></td>
     <td class="num"><input class="inl" data-f="w" type="number" min="0.01" step="0.01" value="${esc(r.w)}" style="width:90px"></td>
     <td class="num"><input class="inl" data-f="p" type="number" min="1" step="1" value="${esc(r.p)}" style="width:70px"></td>
     <td class="num" data-c="tar"></td>
@@ -1759,8 +1781,8 @@ function renderQuick(){
 function updQ(r){
   if (!qEl(r.id, '[data-c=name]')) return;
   const has = r.code.trim() !== '', c = has ? findByCode(r.code) : null;
-  const nm = qEl(r.id, '[data-c=name]'), am = qEl(r.id, '[data-f=a]'), gi = qEl(r.id, '[data-f=g]');
-  nm.hidden = !has; gi.hidden = has;
+  const nm = qEl(r.id, '[data-c=name]'), am = qEl(r.id, '[data-f=a]');
+  nm.hidden = !has;
   nm.textContent = c ? c.name : 'не найден';
   nm.style.color = has && !c ? 'var(--danger)' : '';
   const sg = qEl(r.id, '[data-c=sug]');
@@ -1770,9 +1792,8 @@ function updQ(r){
     sg.innerHTML = hits.map(x => `<button type="button" data-qpick="${r.id}" data-code="${esc(x.code)}">${esc(x.code)} · ${esc(x.name)}${x.phone ? ' · ' + esc(x.phone) : ''}</button>`).join('') +
       (!has && g ? '<div class="warn">Нет кода: срочно оповестить</div>' : '');
   }
-  const bq = batches.find(x => x.id === openBatchId), ownCost = bq && bq.cost > 0 ? bq.cost : 0;
   qEl(r.id, '[data-c=tar]').textContent = isOwnerC(c) ? 'себест.' : c ? money(tariffFor(c)).replace(' ₸', '') + (c.tariff > 0 ? '*' : '') : (has ? '—' : money(rate).replace(' ₸', ''));
-  if (!r.manual){ const t = isOwnerC(c) ? ownCost : c ? tariffFor(c) : (has ? 0 : rate); r.a = t ? (Math.round((+r.w || 0) * t) || '') : ''; am.value = r.a; }
+  if (!r.manual){ const t = qTariff(r); r.a = t ? (Math.round((+r.w || 0) * t) || '') : ''; am.value = r.a; }
 }
 function qFilled(){ return qRows.filter(r => r.code.trim() || +r.w > 0); }
 function updQTotals(){
@@ -1786,11 +1807,20 @@ function updQTotals(){
 $('qBody').addEventListener('input', e => {
   const f = e.target.dataset.f, tr = e.target.closest('tr[data-q]'); if (!f || !tr) return;
   const r = qRows.find(x => x.id === tr.dataset.q); if (!r) return;
-  if (f === 'code'){ r.code = e.target.value; r.manual = false; }
-  else if (f === 'g') r.g = e.target.value;
-  else if (f === 'w') r.w = e.target.value;
+  if (f === 'who'){
+    const v = e.target.value;
+    if (looksCode(v)){ r.code = v; r.g = ''; } else { r.code = ''; r.g = v; }
+    // сумма введена вручную, а вес считался по ней: пересчитываем вес по тарифу нового клиента
+    if (r.manual && !r.wManual && +r.a > 0){ const t = qTariff(r); r.w = t > 0 ? String(r2(+r.a / t)) : ''; const wi = qEl(r.id, '[data-f=w]'); if (wi) wi.value = r.w; }
+    else r.manual = false;
+  }
+  else if (f === 'w'){ r.w = e.target.value; r.wManual = e.target.value !== ''; }
   else if (f === 'p') r.p = e.target.value;
-  else if (f === 'a'){ r.a = e.target.value; r.manual = e.target.value !== ''; }
+  else if (f === 'a'){
+    r.a = e.target.value; r.manual = e.target.value !== '';
+    // сумма введена, а вес не вводили руками: вес выходит сам по тарифу
+    if (!r.wManual){ const t = qTariff(r); r.w = r.manual && t > 0 ? String(r2(+r.a / t)) : ''; const wi = qEl(r.id, '[data-f=w]'); if (wi) wi.value = r.w; }
+  }
   updQ(r); updQTotals();
 });
 $('qBody').addEventListener('click', e => {
@@ -1803,7 +1833,7 @@ $('qBody').addEventListener('click', e => {
 });
 $('qAdd').onclick = () => {
   qRows.push(newQ()); renderQuick();
-  const last = document.querySelector('#qBody tr:last-child [data-f=code]'); if (last) last.focus();
+  const last = document.querySelector('#qBody tr:last-child [data-f=who]'); if (last) last.focus();
 };
 async function putShips(list){
   if (db) return cloudWrite(async () => { for (const x of list) await db.collection(SCOL).doc(x.id).set(strip(x)); });
@@ -2095,6 +2125,23 @@ function renderStats(){
 }
 
 // Переходы по строкам таблиц
+
+// ---- Защита от двойных нажатий: кнопки действий и отправка форм не срабатывают второй раз сразу ----
+(function(){
+  const SEL = 'button.primary, button.danger, #dlgYes, #pYes, #payGo, #qSave, [data-issue], [data-pay], [data-assign], [data-sdel], [data-bdel], [data-unpay], [data-gmerge], [data-wa], [data-dwa], [data-remind]';
+  const last = new WeakMap(), LOCK = 800;
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest(SEL); if (!b) return;
+    const t = Date.now(), p = last.get(b) || 0;
+    if (t - p < LOCK){ e.preventDefault(); e.stopImmediatePropagation(); return; }
+    last.set(b, t); b.classList.add('locked'); setTimeout(() => b.classList.remove('locked'), LOCK);
+  }, true);
+  document.addEventListener('submit', e => {
+    const f = e.target, t = Date.now();
+    if (f._lk && t - f._lk < 1000){ e.preventDefault(); e.stopImmediatePropagation(); return; }
+    f._lk = t;
+  }, true);
+})();
 
 // ---- Долги: выданный, но не оплаченный товар ----
 const DEBT_DEF = 'Здравствуйте, {имя}!\nНапоминаем про оплату за полученный товар: {долг} ({посылок} пос.), не оплачено уже {дней} дн.\nПодскажите, когда сможете оплатить?';
@@ -2469,7 +2516,7 @@ function buildPost(b, mode){
   if (post.hours.trim()) L.push(bold('Режим работы:') + ' ' + post.hours.trim());
   if (post.days.trim()) L.push(bold('График работы:') + ' ' + post.days.trim());
   if (L.length) L.push('');
-  gs.forEach(g => L.push(bold(g.name) + ' - ' + g.parcels));
+  gs.forEach(g => L.push(bold(g.name) + ' - ' + g.parcels + ' пос., ' + kg(g.w) + ' кг'));
   return L.join('\n');
 }
 function buildXl(b){
