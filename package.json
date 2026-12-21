@@ -1,0 +1,7 @@
+{
+  "name": "cargo-crm-tests",
+  "private": true,
+  "description": "Только для автотестов. Самой программе сборка не нужна.",
+  "scripts": { "test": "node --test tests/payments.test.js tests/debts.test.js tests/profit.test.js" },
+  "devDependencies": { "playwright": "1.63.0" }
+}
