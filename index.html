@@ -1571,6 +1571,10 @@ $('ctOwner').onclick = async () => {
   const c = clients.find(x => x.id === openId); if (!c) return;
   const on = !isOwnerC(c);
   if (!await confirm2((on ? 'Отметить собственником ' : 'Снять отметку собственника с ') + c.code, 'Имя: ' + c.name + (on ? '\n\nТовар будет считаться по себестоимости партии, сумма в партиях скрыта, в списки WhatsApp и Telegram клиент не попадёт.' : '\n\nКлиент снова будет считаться по тарифу.'))) return;
+  // Ставим отметку: сначала фиксируем суммы уже выданного, чтобы прошлая выручка не менялась; при сбое отметку не трогаем.
+  // Снимаем: суммы не переписываем, в посылках хранится исходная сумма
+  const past = on ? shipsOf(c.id).filter(s => s.status === 'issued' && !s.fz).map(s => ({...s, fz: true})) : [];
+  if (past.length && !await putShips(past)){ renderAll(); return; }
   await setOwner(c.id, on ? true : null);
   renderAll();
 };
@@ -1903,6 +1907,8 @@ $('beDel').onclick = async () => {
   const n = shipments.filter(s => s.batchId === b.id).length;
   const nIss = shipments.filter(s => s.batchId === b.id && s.clientId && s.status === 'issued').length;
   if (nIss){ uiAlert('Партию нельзя удалить: в ней ' + nIss + ' выданных посылок, их сумма пропадёт из выручки. Сначала удалите эти посылки в карточках клиентов, если это ошибка ввода.'); return; }
+  const prepaid = shipments.filter(s => s.batchId === b.id && paidOf(s) > 0);
+  if (prepaid.length){ uiAlert('Партию нельзя удалить: в ней есть оплаченные посылки (' + prepaid.length + '), принято оплат на ' + money(sum(prepaid, paidOf)) + '. Сначала отмените оплаты в карточках клиентов, если это ошибка ввода.'); return; }
   if (!await confirm2('Удалить партию ' + b.number, 'Дата: ' + fmtDay(b.date) + '\nВес: ' + kg(b.totalWeight) + ' кг' + (n ? '\nВместе с партией удалятся её посылки: ' + n : '') + '\n\nДействие нельзя отменить.')) return;
   const id = b.id; closeBatch();
   await removeBatch(id);
@@ -2404,7 +2410,8 @@ $('bkFile').onchange = async e => {
   if (!bad) d.batches.some((x, i) => { if (!isDate(x.date) || !num(x.totalWeight) || x.totalWeight <= 0){ bad = 'партия №' + (i + 1) + ': неверная дата или вес'; return true; } });
   if (!bad) d.shipments.some((x, i) => { if (!isDate(x.date) || !num(x.weight) || x.weight <= 0 || !num(x.parcels) || x.parcels < 1 || !num(x.amount) || x.amount < 0 || !['wait', 'issued'].includes(x.status) || (x.status === 'issued' && !isDate(x.issuedDate))){ bad = 'посылка №' + (i + 1) + ': неверная дата, вес, сумма или статус'; return true; } });
   if (bad) return uiAlert('Копия не загружена, в файле ошибка: ' + bad + '.');
-  const same = (u, v) => { const k = o => JSON.stringify(o, Object.keys(o).sort()); return k(strip(u)) === k(strip(v)); };
+  // Ключи сортируются на всех уровнях: оплаты внутри посылки тоже сравниваются
+  const same = (u, v) => { const k = o => JSON.stringify(o, (_, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : 1)) : x); return k(strip(u)) === k(strip(v)); };
   const plan = (cur, inc) => { const m = new Map(cur.map(x => [x.id, x])); const add = [], diff = []; for (const x of inc){ const o = m.get(x.id); if (!o) add.push(x); else if (!same(o, x)) diff.push(x); } return {add, diff}; };
   const pc = plan(clients, d.clients), ps = plan(shipments, d.shipments), pb = plan(batches, d.batches);
   const nAdd = pc.add.length + ps.add.length + pb.add.length, nDiff = pc.diff.length + ps.diff.length + pb.diff.length;

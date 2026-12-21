@@ -77,7 +77,21 @@ crm('отметка «собственник» не меняет выручку 
   assert.equal((await a.sums('AST1001')).doneSum, 10000);
   await a.click('#ctOwner'); await a.confirm();
   assert.equal((await a.sums('AST1001')).doneSum, 10000);
-}, { todo: 'ошибка в программе: прошлая выручка пересчитывается по себестоимости' });
+});
+
+crm('снять и снова поставить отметку: искажённая раньше сумма выданного восстанавливается, невыданное по себестоимости', {
+  clients: [owner], batches: [batch('b1')],
+  // old выдана за 10000 до отметки «собственник», в прежней версии сумма не фиксировалась
+  shipments: [issued('old', { clientId: 'AST1002', batchId: 'b1' }), ship('w', { clientId: 'AST1002', batchId: 'b1' })],
+}, async a => {
+  const sums = async () => { const s = await a.sums('AST1002'); return [s.doneSum, s.waitSum]; };
+  await a.card('AST1002');
+  assert.deepEqual(await sums(), [6000, 6000]);
+  await a.click('#ctOwner'); await a.confirm();
+  assert.deepEqual(await sums(), [10000, 10000]);
+  await a.click('#ctOwner'); await a.confirm();
+  assert.deepEqual(await sums(), [10000, 6000]);
+});
 
 crm('тариф: сумма новой посылки считается по индивидуальному тарифу, старые не пересчитываются', { clients: [client('AST1001', { tariff: 1200 })], shipments: [ship('s1')] }, async a => {
   await a.card('AST1001');

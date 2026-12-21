@@ -81,11 +81,28 @@ crm('копия замечает, что сумма оплаты отличае�
   await loadCopy(a, backup([ship('s1', { pays: [pay('A', 9000)] })]));
   await a.page.locator('#dlg').waitFor();
   assert.match(await a.page.textContent('#dlgText'), /Отличающихся от текущих: 1/);
-}, { todo: 'ошибка в программе: сверка копии не видит разницу внутри оплат' });
+  await a.confirm(); await a.click('#dlgYes'); // «Перезаписать»
+  assert.equal(sumPays(await a.ship('s1')), 9000);
+});
 
-crm('партию с предоплаченными посылками нельзя удалить без предупреждения об оплате', { batches: [batch('b1')], shipments: [ship('s1', { batchId: 'b1', pays: [pay('A', 5000)] })] }, async a => {
+crm('порядок полей в копии не считается отличием', { shipments: [ship('s1', { pays: [pay('A', 1000)] })] }, async a => {
+  await loadCopy(a, backup([ship('s1', { pays: [{ m: 'cash', a: 1000, d: '2026-03-12', p: 'A' }] })]));
+  await a.page.locator('#dlg').waitFor();
+  assert.match(await a.page.textContent('#dlgText'), /ничего нового/);
+});
+
+crm('партию без оплат и выдач удалить можно', { batches: [batch('b1')], shipments: [ship('s1', { batchId: 'b1', pays: [] })] }, async a => {
+  await a.page.evaluate(() => { openBatch('b1'); $('beDel').click(); });
+  await a.confirm();
+  assert.deepEqual(await a.ships(), []);
+});
+
+crm('партию с предоплаченными посылками удалить нельзя', { batches: [batch('b1')], shipments: [ship('s1', { batchId: 'b1', pays: [pay('A', 5000)] })] }, async a => {
   await a.page.evaluate(() => { openBatch('b1'); });
   await a.page.evaluate(() => { $('beDel').click(); });
   await a.page.locator('#dlg').waitFor();
-  assert.match(await a.page.textContent('#dlgText'), /оплат/i);
-}, { todo: 'ошибка в программе: предоплата пропадает без предупреждения' });
+  assert.match((await a.page.textContent('#dlgText')).replace(/\s/g, ' '), /принято оплат на 5 000 ₸/);
+  await a.click('#dlgYes');
+  assert.ok(await a.ship('s1'));
+  assert.equal(await a.page.evaluate(() => batches.length), 1);
+});
