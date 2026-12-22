@@ -947,6 +947,12 @@ async function putShip(s){
   if (db) return cloudWrite(() => db.collection(SCOL).doc(s.id).set(strip(s)));
   shipments = shipments.filter(x => x.id !== s.id).concat([s]); cache(); return true;
 }
+// Пока запись не закончилась, кнопка выключена: повторное нажатие при медленной связи не создаёт дубль
+async function saving(btn, fn){
+  if (btn.disabled) return false;
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'Сохраняем…';
+  try { return await fn(); } finally { btn.disabled = false; btn.textContent = label; }
+}
 async function removeShip(id){
   if (db) return cloudWrite(() => db.collection(SCOL).doc(id).delete());
   shipments = shipments.filter(x => x.id !== id); cache(); return true;
@@ -1061,6 +1067,7 @@ const batchOf = s => batches.find(b => b.id === s.batchId);
 const PAY_M = {cash: 'Наличные', kaspi: 'Kaspi', transfer: 'Перевод'};
 const paidOf = s => Array.isArray(s.pays) ? s.pays.reduce((t, p) => t + (+p.a || 0), 0) : (s.status === 'issued' ? amt(s) : 0);
 const dueOf = s => s.clientId ? Math.max(0, amt(s) - paidOf(s)) : 0;
+const paidNote = list => { const p = sum(list.filter(s => Array.isArray(s.pays)), paidOf); return p > 0 ? '\n\nВнимание: принято оплат на ' + money(p) + '. Записи об оплате тоже удалятся.' : ''; };
 // Делит список оплат: первые take тенге уходят в первую часть, остальное во вторую
 function splitPays(pays, take){
   const a = [], b = []; let left = take;
@@ -1282,7 +1289,7 @@ function startEdit(id){
 async function del(id){
   const c = clients.find(x => x.id === id); if (!c) return;
   const ss = shipsOf(id);
-  if (!await confirm2('Удалить клиента ' + c.code, 'Имя: ' + c.name + '\nГород: ' + c.city + (ss.length ? '\nВместе с клиентом удалятся его посылки: ' + ss.length : '') + '\n\nДействие нельзя отменить.')) return;
+  if (!await confirm2('Удалить клиента ' + c.code, 'Имя: ' + c.name + '\nГород: ' + c.city + (ss.length ? '\nВместе с клиентом удалятся его посылки: ' + ss.length : '') + paidNote(ss) + '\n\nДействие нельзя отменить.')) return;
   if (db){
     cloudWrite(async () => {
       for (const s of ss) await db.collection(SCOL).doc(s.id).delete();
@@ -1607,7 +1614,7 @@ $('shipForm').onsubmit = async e => {
   const bid = $('sBatch').value, b = batches.find(x => x.id === bid);
   if (!(w > 0) || !(p >= 1) || !(a >= 0) || !d){ $('sMsg').textContent = 'Заполните дату, вес, количество посылок и сумму'; $('sMsg').className = 'msg bad'; return; }
   if (!await ok1('Добавить посылку клиенту ' + c.code, 'Имя: ' + c.name + '\nДата: ' + fmtDay(d) + '\nПартия: ' + (b ? b.number : '—') + '\nВес: ' + kg(w) + ' кг\nПосылок: ' + p + '\nСумма: ' + money(a))) return;
-  const ok = await putShip({id: uid(), clientId: c.id, ...(b ? {batchId: b.id} : {}), date: d, weight: w, parcels: p, amount: a, status: 'wait', created: Date.now()});
+  const ok = await saving(e.target.querySelector('button.primary'), () => putShip({id: uid(), clientId: c.id, ...(b ? {batchId: b.id} : {}), date: d, weight: w, parcels: p, amount: a, status: 'wait', created: Date.now()}));
   if (ok){
     $('sWeight').value = ''; $('sParcels').value = 1; $('sAmount').value = ''; delete $('sAmount').dataset.manual; delete $('sWeight').dataset.wm;
     $('sMsg').textContent = 'Посылка добавлена'; $('sMsg').className = 'msg ok';
@@ -1649,7 +1656,7 @@ $('cShips').addEventListener('click', async e => {
   }
   if (b.dataset.sdel){
     const s = shipments.find(x => x.id === b.dataset.sdel); if (!s) return;
-    if (!await confirm2('Удалить посылку у клиента ' + c.code, 'Дата: ' + fmtDay(s.date) + '\nВес: ' + kg(s.weight) + ' кг\nПосылок: ' + s.parcels + '\nСумма: ' + money(s.amount) + '\nСтатус: ' + (s.status === 'issued' ? 'выдано' : 'ждёт выдачи') + '\n\nДействие нельзя отменить.')) return;
+    if (!await confirm2('Удалить посылку у клиента ' + c.code, 'Дата: ' + fmtDay(s.date) + '\nВес: ' + kg(s.weight) + ' кг\nПосылок: ' + s.parcels + '\nСумма: ' + money(s.amount) + '\nСтатус: ' + (s.status === 'issued' ? 'выдано' : 'ждёт выдачи') + paidNote([s]) + '\n\nДействие нельзя отменить.')) return;
     await removeShip(s.id);
     renderAll();
   }
@@ -1664,7 +1671,7 @@ $('batchForm').onsubmit = async e => {
   if (!rate) { $('nbMsg').textContent = 'Сначала задайте базовый тариф слева'; $('nbMsg').className = 'msg warn'; }
   if (!await ok1('Создать партию', 'Дата: ' + fmtDay(d) + '\nНомер: ' + number + '\nОбщий вес: ' + kg(w) + ' кг\nБазовый тариф: ' + money(rate) + '/кг\nСебестоимость: ' + (cost ? money(cost) + '/кг' : '—'))) return;
   const b = {id: uid(), date: d, number, totalWeight: w, cost, rate, created: Date.now()};
-  if (await putBatch(b)){
+  if (await saving(e.target.querySelector('button.primary'), () => putBatch(b))){
     $('nbWeight').value = ''; $('nbNumber').value = ''; $('nbCost').value = '';
     $('nbMsg').textContent = '';
     renderAll(); openBatch(b.id);
@@ -1845,6 +1852,7 @@ async function putShips(list){
 }
 $('qSave').onclick = async () => {
   const b = batches.find(x => x.id === openBatchId); if (!b) return;
+  if ($('qSave').disabled) return;
   const msg = $('bsMsg'), rows = qFilled();
   const bad = t => { msg.textContent = t; msg.className = 'msg bad'; };
   if (!rows.length){ bad('Добавьте хотя бы одну строку с весом'); return; }
@@ -1858,16 +1866,21 @@ $('qSave').onclick = async () => {
     if (!(w > 0)){ bad('Строка ' + (n + 1) + ': укажите вес'); return; }
     if (!(p >= 1)){ bad('Строка ' + (n + 1) + ': посылок должно быть не меньше 1'); return; }
     if (!(a >= 0)){ bad('Строка ' + (n + 1) + ': укажите сумму'); return; }
-    out.push({id: uid(), clientId: c ? c.id : '', ...(c ? {} : {guest: gname}), batchId: b.id, date: b.date, weight: w, parcels: p, amount: a, status: 'wait', created: Date.now() + n});
+    // id строки = id посылки: повторное сохранение той же строки не создаёт вторую посылку
+    out.push({id: r.id, clientId: c ? c.id : '', ...(c ? {} : {guest: gname}), batchId: b.id, date: b.date, weight: w, parcels: p, amount: a, status: 'wait', created: Date.now() + n});
   }
   msg.textContent = '';
   const w = r2(sum(out, x => x.weight)), left = r2(batchInfo(b).rest - w);
   const text = 'Партия: ' + b.number + '\nСтрок: ' + out.length + '\nКлиентов: ' + new Set(out.filter(x => x.clientId).map(x => x.clientId)).size + '\nВес: ' + kg(w) + ' кг\nПосылок: ' + sum(out, x => x.parcels) + '\nСумма к оплате: ' + money(sum(out, x => x.amount)) + (out.some(x => !x.clientId) ? '\nБез кода (попадут в список «Ждут кода»): ' + out.filter(x => !x.clientId).length : '') + (left < -0.005 ? '\n\nВнимание: вес больше остатка партии на ' + kg(-left) + ' кг' : '');
   if (!await ok1('Добавить посылки в партию', text)) return;
-  if (await putShips(out)){
-    qRows = [newQ(), newQ(), newQ()]; renderQuick();
-    msg.textContent = 'Добавлено посылок: ' + out.length; msg.className = 'msg ok';
-  }
+  const ok = await saving($('qSave'), () => putShips(out));
+  // Записанные строки убираем; при сбое в списке остаются только те, что не дошли
+  const saved = new Set((ok ? out : out.filter(x => shipments.some(y => y.id === x.id))).map(x => x.id));
+  qRows = qRows.filter(r => !saved.has(r.id));
+  while (qRows.length < 3) qRows.push(newQ());
+  renderQuick();
+  if (ok){ msg.textContent = 'Добавлено посылок: ' + out.length; msg.className = 'msg ok'; }
+  else bad('Сохранено ' + saved.size + ' из ' + out.length + '. Остальные остались в списке, нажмите «Сохранить все» ещё раз.');
   renderAll();
 };
 
@@ -1887,7 +1900,7 @@ $('bShips').addEventListener('click', async e => {
   if (btn.dataset.bdel){
     const s = shipments.find(x => x.id === btn.dataset.bdel); if (!s) return;
     const c = clientOf(s);
-    if (!await confirm2('Удалить посылку из партии ' + b.number, 'Клиент: ' + (c ? c.code + ' ' + c.name : 'без владельца') + '\nВес: ' + kg(s.weight) + ' кг\nПосылок: ' + s.parcels + '\nСумма: ' + money(s.amount) + '\n\nДействие нельзя отменить.')) return;
+    if (!await confirm2('Удалить посылку из партии ' + b.number, 'Клиент: ' + (c ? c.code + ' ' + c.name : 'без владельца') + '\nВес: ' + kg(s.weight) + ' кг\nПосылок: ' + s.parcels + '\nСумма: ' + money(s.amount) + paidNote([s]) + '\n\nДействие нельзя отменить.')) return;
     await removeShip(s.id);
     renderAll();
   }
