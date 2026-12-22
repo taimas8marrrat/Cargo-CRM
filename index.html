@@ -891,7 +891,8 @@ const money = n => Math.round(n || 0).toLocaleString('ru-RU') + ' ₸';
 const r2 = n => Math.round((n || 0) * 100) / 100;
 const kg = n => r2(n).toLocaleString('ru-RU');
 const DAY = 86400000;
-const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+// Сегодня по времени Казахстана (UTC+5), как бы ни были настроены часовые пояса устройства
+const today = () => new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10);
 const daysSince = ds => Math.floor((new Date(today()) - new Date(ds)) / DAY);
 const fmtDay = ds => ds ? ds.split('-').reverse().join('.') : '';
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9-]/g, '');
@@ -1197,10 +1198,20 @@ function nextCode(){
   return PREFIX + (max + 1);
 }
 
+// Сохранение клиента оборвалось на середине: карточка с новым кодом уже есть, а часть посылок ещё не перешла.
+// Такую карточку узнаём по метке и разрешаем дописать, чужую — нет.
+let halfNew = null;
+const moveMark = c => c.id + ':' + (c.created || '');
+function isHalf(d){
+  if (halfNew && d.code === halfNew.code && d.created === halfNew.created) return true;
+  const old = editId ? clients.find(x => x.id === editId) : null;
+  return !!(old && d.from && d.from === moveMark(old));
+}
 function checkCodeField(){
   const v = $('code').value, msg = $('codeMsg');
   if (!norm(v)) { msg.textContent = ''; msg.className = 'msg'; return true; }
   const d = findByCode(v, editId);
+  if (d && isHalf(d)){ msg.textContent = 'Сохранение не закончено, нажмите кнопку ещё раз'; msg.className = 'msg warn'; return true; }
   if (d){ msg.textContent = 'Код занят: ' + d.name + ', ' + d.city; msg.className = 'msg bad'; return false; }
   msg.textContent = 'Код свободен'; msg.className = 'msg ok'; return true;
 }
@@ -1231,8 +1242,10 @@ $('form').onsubmit = async e => {
   const guestMoved = !old && assignKey ? guestShips(assignKey) : [];
   const info = 'Код: ' + data.code + '\nИмя: ' + data.name + '\nТелефон: ' + (data.phone || '—') + '\nГород: ' + data.city + (guestMoved.length ? '\nПерейдут посылки: ' + guestMoved.length : '');
   if (!await ok1(old ? 'Сохранить изменения клиента ' + old.code : 'Добавить нового клиента', info)) return;
-  const rec = {...data, created: old ? old.created : Date.now(), updated: Date.now(), tariff: old && old.tariff > 0 ? old.tariff : null, ...(old && old.owner ? {owner: true} : {})};
+  const rec = {...data, created: old ? old.created : halfNew && halfNew.code === data.code ? halfNew.created : Date.now(), updated: Date.now(), tariff: old && old.tariff > 0 ? old.tariff : null, ...(old && old.owner ? {owner: true} : {})};
   const moved = old && old.id !== data.code ? shipsOf(old.id) : [];
+  if (!old) halfNew = {code: data.code, created: rec.created};
+  else if (old.id !== data.code) rec.from = moveMark(old);
   const btn = $('saveBtn'); btn.disabled = true;
   let ok = true;
   if (db){
@@ -1240,7 +1253,8 @@ $('form').onsubmit = async e => {
       const ref = db.collection(COL).doc(data.code);
       if (!old || old.id !== data.code){
         const ex = await ref.get();               // свежая проверка на сервере
-        if (ex.exists) throw {code: 'dup'};
+        const d = ex.exists ? ex.data() || {} : null;
+        if (d && !(old ? d.from === rec.from : d.created === rec.created && d.name === rec.name)) throw {code: 'dup'};
       }
       await ref.set(rec);
       for (const s of guestMoved) await db.collection(SCOL).doc(s.id).set(strip({...s, clientId: data.code, guest: undefined}));
@@ -1260,7 +1274,7 @@ $('form').onsubmit = async e => {
 };
 
 function resetForm(){
-  editId = null; assignKey = null; $('assignNote').hidden = true; $('assignSug').innerHTML = '';
+  editId = null; assignKey = null; halfNew = null; $('assignNote').hidden = true; $('assignSug').innerHTML = '';
   $('form').reset(); $('city').value = 'Астана';
   $('formTitle').textContent = 'Новый клиент';
   $('saveBtn').textContent = 'Добавить';

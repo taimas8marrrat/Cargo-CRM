@@ -28,7 +28,7 @@ function fakeCloud(data){
     collection: k => ({
       onSnapshot(f){ (subs[k] = subs[k] || []).push(f); f(snap(k)); },
       doc: id => ({
-        get: async () => ({ exists: cols[k].has(id) }),
+        get: async () => ({ exists: cols[k].has(id), data: () => cols[k].get(id) }),
         set: d => write(k, () => cols[k].set(id, d)),
         update: d => write(k, () => cols[k].set(id, { ...cols[k].get(id), ...d })),
         delete: () => write(k, () => cols[k].delete(id)),
@@ -48,12 +48,12 @@ function useBrowser(){
 // crm('название', данные, async app => {...}): у каждого теста своя чистая база
 function crm(name, seed, fn, opts = {}){
   test(name, opts, async () => {
-    const ctx = await browser.newContext({ timezoneId: 'Asia/Almaty', locale: 'ru-RU' });
+    const ctx = await browser.newContext({ timezoneId: opts.tz || 'Asia/Almaty', locale: 'ru-RU' });
     try {
       const page = await ctx.newPage(), errors = [];
       page.setDefaultTimeout(5000);
       page.on('pageerror', e => errors.push(e.message));
-      await page.clock.install({ time: new Date(TODAY + 'T12:00:00+05:00') });
+      await page.clock.install({ time: new Date(opts.now || TODAY + 'T12:00:00+05:00') });
       // Интернет не нужен: отдаём только саму страницу
       await page.route('**/*', r => r.request().url() === 'http://localhost/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.abort());
       const data = { clients: [client('AST1001')], shipments: [], batches: [], rate: 1000, taxRate: 3, ...seed };
